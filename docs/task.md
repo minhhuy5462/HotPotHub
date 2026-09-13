@@ -1,0 +1,35 @@
+# Danh sách các bước xây dựng hệ thống HotpotHub
+
+- [x] Giai đoạn lập kế hoạch thiết kế <!-- id: 5 -->
+- [x] Bước 1: Khởi tạo dự án & Cấu hình môi trường <!-- id: 6 -->
+    - [x] Setup codebase Frontend Next.js + Tailwind CSS <!-- id: 7 -->
+    - [x] Setup codebase Backend NestJS <!-- id: 8 -->
+    - [x] Cấu hình cơ sở dữ liệu PostgreSQL + Prisma ORM <!-- id: 9 -->
+- [x] Bước 2: Thiết kế Database & Seed dữ liệu lẩu mẫu <!-- id: 10 -->
+    - [x] Định nghĩa các model trong `schema.prisma` đặc thù lẩu <!-- id: 11 -->
+    - [x] Viết script seed dữ liệu mẫu (các vị nước lẩu, đồ nhúng, loại bàn tích hợp bếp) <!-- id: 12 -->
+- [x] Bước 3: Xây dựng Module Authentication & Phân quyền (RBAC) <!-- id: 13 -->
+    - [x] API Đăng ký, Đăng nhập, JWT Auth <!-- id: 14 -->
+    - [x] Guard phân quyền ở Backend (Customer, Owner, Staff, Admin) <!-- id: 15 -->
+    - [x] Giao diện Đăng ký / Đăng nhập ở Frontend <!-- id: 16 -->
+- [ ] Bước 4: Quản lý Danh mục & Menu nhà hàng lẩu <!-- id: 17 -->
+    - [ ] API & UI quản lý Nước lẩu (Broth), Đồ nhúng (Dipping food), Nước sốt (Sauce) <!-- id: 18 -->
+    - [ ] Quản lý Sơ đồ bàn ăn (Bàn VIP/Thường, Bếp từ/ga, Hệ thống hút khói) <!-- id: 19 -->
+- [ ] Bước 5: Luồng Đặt bàn & Thiết lập Nồi lẩu (Pot Builder Web UI) <!-- id: 20 -->
+    - [ ] Giao diện trực quan chọn loại nồi lẩu (1, 2, 4 ngăn) và thiết lập vị nước lẩu <!-- id: 21 -->
+    - [ ] Logic kiểm tra bàn trống thời gian thực <!-- id: 22 -->
+- [ ] Bước 6: Luồng Gọi món nhúng trước (Pre-order Items) <!-- id: 23 -->
+    - [ ] Giỏ hàng đặt trước đồ nhúng đi kèm lịch đặt bàn <!-- id: 24 -->
+    - [ ] Giao diện hiển thị danh sách chuẩn bị món tại nhà bếp <!-- id: 25 -->
+- [ ] Bước 7: Tích hợp Thanh toán đặt cọc & Webhook <!-- id: 26 -->
+    - [ ] Tích hợp cổng thanh toán Sandbox (Momo/VNPay) <!-- id: 27 -->
+    - [ ] Xử lý Webhook/Callback cập nhật trạng thái đặt bàn <!-- id: 28 -->
+- [ ] Bước 8: Tích hợp Trí tuệ nhân tạo (Gemini AI Service) <!-- id: 29 -->
+    - [ ] API AI gợi ý combo lẩu & nước lẩu theo khẩu vị, thời tiết, ngân sách <!-- id: 30 -->
+    - [ ] Trợ lý ảo Chatbot đặt bàn NLP nổi góc màn hình <!-- id: 31 -->
+- [ ] Bước 9: Dashboard Quản lý chủ nhà hàng & Báo cáo Doanh thu <!-- id: 32 -->
+    - [ ] Sơ đồ bàn tương tác thời gian thực cho nhân viên và chủ quán <!-- id: 33 -->
+    - [ ] Thống kê doanh thu, tỷ lệ hủy bàn, món nhúng chạy nhất <!-- id: 34 -->
+- [ ] Bước 10: Kiểm thử, Tối ưu & Đóng gói triển khai <!-- id: 35 -->
+    - [ ] Viết Integration Tests cho luồng Đặt bàn + Thanh toán <!-- id: 36 -->
+    - [ ] Deploy Front-end (Vercel) & Backend (Docker/Render) <!-- id: 37 -->
