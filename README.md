@@ -129,7 +129,6 @@ Hệ thống sử dụng Gemini API hoặc OpenAI API để vận hành 2 tính 
   - Số lượng thành viên (Người lớn/Trẻ em).
 - **Prompt mẫu gửi tới AI:**
   ```text
-  Bạn là chuyên gia ẩm thực tại nhà hàng lẩu HotpotHub. 
   Hãy thiết lập 1 combo tối ưu gồm nước lẩu (phân chia ngăn nếu cần) và các món nhúng từ danh sách thực đơn sau: [Danh sách thực đơn JSON]
   Yêu cầu khách hàng:
   - Số lượng: 4 người lớn.
