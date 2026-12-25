@@ -1,1361 +1,282 @@
-# PROJECT SPEC  
-# HotpotHub – Website đặt bàn và quản lý nhà hàng lẩu
+# HotpotHub — Đặc tả sản phẩm
 
-## 1. Tổng quan dự án
+Ngày đối chiếu mã nguồn: 2026-12-11.
+Trạng thái: đã chốt mô hình buffet + gọi món, giá/nhóm trẻ em, thời lượng bàn, chính sách hủy/hoàn và quyền STAFF. Còn các chi tiết tại mục 4.5 cần làm rõ trước khi nghiệm thu bước 1.
 
-HotpotHub là website phục vụ một nhà hàng lẩu duy nhất, giúp khách hàng xem thông tin nhà hàng và menu, nhận gợi ý món ăn bằng AI, đặt bàn, thiết lập nồi lẩu, đặt món trước và thanh toán điện tử. Hệ thống đồng thời cung cấp công cụ quản lý bàn, menu, đơn đặt bàn, nhân viên và doanh thu cho nhà hàng.
+## 1. Phạm vi và nguồn yêu cầu
 
-Hệ thống có các vai trò người dùng gồm: khách truy cập, khách hàng, chủ nhà hàng, nhân viên nhà hàng và quản trị viên.
+HotpotHub phục vụ duy nhất một nhà hàng lẩu: xem thông tin/thực đơn, đặt bàn buffet hoặc gọi món, đặt món trước trên web cho nhánh gọi món, chọn nồi/nước lẩu và gọi thêm tại quán, phục vụ tại bàn, thanh toán và quản trị.
 
-Dự án sử dụng kiến trúc tách riêng frontend và backend.
+Không triển khai danh bạ/tìm kiếm nhà hàng, so sánh khoảng cách giữa nhà hàng, đăng ký/duyệt nhà hàng mới hoặc báo cáo nhiều chi nhánh. Bản đồ chỉ hiển thị vị trí và chỉ đường đến HotpotHub. Tìm kiếm món và lọc bàn vẫn thuộc phạm vi.
 
-## 2. Công nghệ sử dụng
+Có bốn role trong database: CUSTOMER, STAFF, OWNER, ADMIN. Guest là trạng thái chưa đăng nhập, không phải role lưu trong database. Không bổ sung SUPER_ADMIN; ADMIN được tạo admin theo yêu cầu đã triển khai.
 
-### Frontend
+Tài liệu liên quan:
+- [Kế hoạch thực hiện](implementation_plan.md): thứ tự và điều kiện nghiệm thu.
+- [Checklist tiến độ](task.md): phân biệt đã làm, mô phỏng và chưa làm.
+- [Walkthrough](walkthrough.md): bằng chứng mã nguồn và kết quả kiểm tra.
 
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Axios hoặc Fetch API
-- React Hook Form
-- Zustand hoặc Redux Toolkit nếu cần quản lý state lớn
+Các mục ghi “yêu cầu đích” chưa đồng nghĩa với đã có trong code. Chính sách chưa chốt phải được giải quyết trước khi triển khai logic phụ thuộc; không lấy giá hoặc thuế mẫu làm mặc định sản xuất.
 
-### Backend
+## 2. Kiến trúc và hiện trạng
 
-- NestJS
-- TypeScript
-- Prisma ORM
-- JWT Authentication
-- Role-Based Access Control
+Quy tắc giao diện homepage (chốt 2026-12-11): giữ mẫu bố cục/CSS cũ — banner, thanh giá, quick links, ưu đãi, thực đơn, câu chuyện và CTA. Chỉ nối/thêm chức năng, không tự thiết kế lại. Không hiển thị thông báo “DỮ LIỆU MẪU” trên homepage. Cờ isDemo vẫn giữ trong dữ liệu quản trị; thông tin liên hệ chưa xác nhận không được biến thành địa chỉ/chỉ đường chính thức.
 
-### Database
+- Frontend: Next.js 16.2.10, React 19, TypeScript, App Router, Tailwind CSS và CSS Modules.
+- Backend: NestJS 11, TypeScript, Prisma 5, PostgreSQL, JWT, bcrypt, DTO validation.
+- API có tiền tố /api. Frontend lấy địa chỉ từ NEXT_PUBLIC_API_URL.
+- Cấu hình backend hiện có: DATABASE_URL, JWT_SECRET, FRONTEND_URL, PORT; seed hỗ trợ ADMIN_SEED_EMAIL và ADMIN_SEED_PASSWORD. Không lưu giá trị bí mật trong tài liệu.
+- Email xác thực/reset đã có chế độ local (theo lựa chọn chủ dự án) và cấu hình SMTP; SMTP thật chưa kiểm thử. AI, cổng thanh toán, lưu ảnh và realtime chưa được triển khai.
+
+| Phần | Bằng chứng hiện có | Giới hạn |
+|---|---|---|
+| Cấu trúc dự án | frontend/, backend/, migration và seed | Chưa xác minh hạ tầng production |
+| Auth | register/login, hồ sơ, đổi/quên/reset mật khẩu, email, JWT + session DB, thu hồi phiên, rate limit, ownership | Email thử cục bộ; chưa kiểm thử SMTP production hoặc trình duyệt |
+| Admin | GET/POST /api/auth/admins, giao diện quản trị viên | Chưa quản lý khóa/mở khóa và phân quyền tài khoản đầy đủ |
+| Homepage | API nhà hàng, lịch nghỉ, banner/ưu đãi, upload local, bản đồ và header theo phiên | Thông tin chính thức chưa chốt, gắn nhãn mẫu; chưa kiểm thử browser/production |
+| Dashboard | Menu, nội dung nhà hàng, sơ đồ bàn/phiên và danh sách booking đã nối API/database | Tổng quan, bếp và thanh toán còn dữ liệu mẫu/React state |
+| Thực đơn | CRUD món/nước lẩu/nồi, quyền lợi ba gói buffet, ảnh, trạng thái bán; /menu có tìm kiếm/bộ lọc | Danh mục dùng 10 enum cố định; chờ duyệt thực đơn chính thức và kiểm thử browser |
+| Database | 37 model; 9 migration/index/CHECK/trigger, seed và kiểm tra DB | Gọi món/thanh toán chưa có API hoàn chỉnh |
 
-- PostgreSQL
+Bước 6: `/dashboard/tables` và mục Bàn dùng dữ liệu thật, quản lý bàn/loại/khu vực, phiên vãng lai và chuyển bàn. Đã xác nhận chưa gộp bàn; xem [TABLE_MANAGEMENT.md](TABLE_MANAGEMENT.md).
+
+Các trang auth, homepage và Dashboard đã có. Bước 4 thêm /dashboard/restaurant; /offers, /contact chuyển về homepage. Bước 5 thêm /dashboard/menu và /menu công khai. Bước 7 nối /booking, hai nhánh buffet/gọi món, /booking/history và /dashboard/bookings với API/database. /ai-recommendation vẫn chưa mở AI. Chi tiết: [BOOKING_FLOW.md](BOOKING_FLOW.md), [RESTAURANT_CONTENT.md](RESTAURANT_CONTENT.md), [MENU_MANAGEMENT.md](MENU_MANAGEMENT.md).
+
+## 3. Phân quyền
+
+### 3.1 Quyền đã được thực thi trong code
+
+| Thao tác | Guest | CUSTOMER | STAFF | OWNER | ADMIN |
+|---|---|---|---|---|---|
+| Trang công khai, đăng ký/đăng nhập | Có | Có | Có | Có | Có |
+| GET /api/auth/me | Không | Tài khoản mình | Tài khoản mình | Tài khoản mình | Tài khoản mình |
+| Truy cập giao diện Dashboard sau kiểm tra /auth/me | Không | Không | Có | Có | Có |
+| GET/POST /api/auth/admins | Không | Không | Không | Không | Có |
+
+Đăng ký công khai tạo CUSTOMER. JWT strategy kiểm tra phiên/role/trạng thái tài khoản từ database. OWNER/STAFF/ADMIN đã xác thực email được vào Dashboard; tài khoản chưa xác thực tới /account. Đăng xuất/đổi/reset mật khẩu thu hồi phiên ở server. Phiên cố định 24 giờ.
 
-### Dịch vụ tích hợp
+Dashboard chỉ ADMIN thấy quản trị viên; STAFF không thấy doanh thu tổng, sửa giá/thêm món hoặc giảm thủ công, vẫn có thao tác bàn/bếp và còn–hết món. Nghiệp vụ Dashboard vẫn là dữ liệu mẫu; API nghiệp vụ tương lai phải áp dụng ma trận đích tại backend.
 
-- Google Maps API hoặc Mapbox: hiển thị vị trí và chỉ đường đến nhà hàng
-- OpenAI API hoặc Gemini API: AI gợi ý món ăn, nước lẩu, chatbot đặt bàn
-- VNPay / MoMo / ZaloPay: thanh toán điện tử
-- Cloudinary hoặc Supabase Storage: lưu hình ảnh
-- Email service: gửi thông báo qua email
-- Socket.IO: realtime notification nếu cần
+GET/PATCH /auth/me và GET/DELETE phiên chỉ thao tác dữ liệu chính chủ. Booking đã có GET /bookings/my, GET /bookings/:id, PATCH /bookings/:id (chỉ note, PENDING/CONFIRMED); CUSTOMER bị giới hạn userId tại DB query/write, quản lý được truy cập booking trong nhà hàng. API booking/admin và Dashboard yêu cầu email đã xác thực. Global JWT guard mặc định bảo vệ mọi API trừ endpoint Public. Hợp đồng chi tiết và cách thử email: [AUTH_SECURITY.md](AUTH_SECURITY.md).
 
----
-
-## 3. Mục tiêu hệ thống
-
-1. Cho phép người dùng xem thông tin, vị trí và chỉ đường đến nhà hàng HotpotHub.
-2. Cho phép người dùng xem menu, đánh giá và bàn trống của nhà hàng.
-3. Tích hợp AI để gợi ý món ăn, nước lẩu, combo theo khẩu vị.
-4. Có chatbot AI hỗ trợ người dùng đặt bàn.
-5. Cho phép người dùng đặt bàn và đặt món trước.
-6. Hỗ trợ thanh toán điện tử.
-7. Cho phép chủ nhà hàng quản lý nhà hàng, bàn, menu, đặt bàn, doanh thu.
-8. Cho phép admin quản lý toàn bộ hệ thống.
-9. Có hệ thống phân quyền rõ ràng.
-10. Có dashboard thống kê cho admin và chủ nhà hàng.
-
----
-
-## 4. Vai trò người dùng
-
-### 4.1 Guest
-
-Quyền:
-
-- Xem trang chủ.
-- Xem thông tin và vị trí nhà hàng.
-- Xem giờ hoạt động và thông tin liên hệ.
-- Xem menu.
-- Xem đánh giá.
-- Đăng ký tài khoản.
-- Đăng nhập.
-
-Không được:
-
-- Đặt bàn.
-- Đặt món.
-- Thanh toán.
-- Đánh giá nhà hàng.
-
-### 4.2 Customer
-
-Quyền:
-
-- Cập nhật hồ sơ cá nhân.
-- Xem thông tin, vị trí và chỉ đường đến nhà hàng.
-- Xem menu, mức giá, đánh giá và tình trạng bàn.
-- Sử dụng AI gợi ý món ăn.
-- Sử dụng AI gợi ý nước lẩu.
-- Chat với AI để được hướng dẫn đặt bàn.
-- Đặt bàn.
-- Đặt món trước.
-- Thanh toán điện tử.
-- Xem lịch sử đặt bàn.
-- Hủy đặt bàn nếu còn thời gian cho phép.
-- Đánh giá nhà hàng sau khi hoàn thành dịch vụ.
-- Nhận thông báo từ hệ thống.
-
-### 4.3 Restaurant Owner
-
-Quyền:
-
-- Đăng ký nhà hàng.
-- Cập nhật thông tin nhà hàng.
-- Quản lý hình ảnh nhà hàng.
-- Quản lý giờ mở cửa.
-- Quản lý bàn.
-- Quản lý menu.
-- Quản lý món ăn.
-- Quản lý đơn đặt bàn.
-- Xác nhận hoặc từ chối đặt bàn.
-- Quản lý đơn đặt món trước.
-- Quản lý voucher.
-- Xem thanh toán.
-- Xem đánh giá khách hàng.
-- Xem thống kê doanh thu.
-- Quản lý nhân viên nhà hàng.
-
-### 4.4 Staff
-
-Quyền:
-
-- Xem danh sách đặt bàn.
-- Cập nhật trạng thái bàn.
-- Xác nhận khách đã đến.
-- Xử lý đơn đặt món trước.
-- Cập nhật trạng thái phục vụ.
-
-Không được:
-
-- Xóa nhà hàng.
-- Thay đổi thông tin thanh toán của nhà hàng.
-- Quản lý doanh thu tổng.
-- Quản lý nhân viên khác nếu không được cấp quyền.
-
-### 4.5 Admin
-
-Quyền:
-
-- Quản lý người dùng.
-- Quản lý nhà hàng.
-- Duyệt nhà hàng mới.
-- Khóa hoặc mở khóa nhà hàng.
-- Quản lý danh mục món ăn.
-- Quản lý đánh giá.
-- Quản lý báo cáo vi phạm.
-- Theo dõi giao dịch thanh toán.
-- Xem thống kê toàn hệ thống.
-- Gửi thông báo hệ thống.
-- Xem nhật ký hoạt động.
-
-### 4.6 Super Admin
-
-Quyền:
-
-- Toàn quyền hệ thống.
-- Tạo tài khoản admin.
-- Khóa tài khoản admin.
-- Phân quyền admin.
-- Cấu hình hệ thống.
-- Quản lý chính sách phí.
-- Xem toàn bộ log hoạt động.
-
----
-
-## 5. Module chức năng hệ thống
-
-### 5.1 Auth Module
-
-Chức năng:
-
-- Đăng ký.
-- Đăng nhập.
-- Đăng xuất.
-- Quên mật khẩu.
-- Đổi mật khẩu.
-- Xác thực email.
-- Xác thực JWT.
-- Phân quyền theo role.
-- Bảo vệ API theo quyền truy cập.
-
-API đề xuất:
-
-- POST /auth/register
-- POST /auth/login
-- POST /auth/logout
-- POST /auth/forgot-password
-- POST /auth/reset-password
-- GET /auth/me
-
-### 5.2 User Module
-
-Chức năng:
-
-- Xem thông tin cá nhân.
-- Cập nhật thông tin cá nhân.
-- Cập nhật ảnh đại diện.
-- Xem lịch sử đặt bàn.
-- Xem lịch sử thanh toán.
-- Admin quản lý danh sách người dùng.
-- Admin khóa / mở khóa tài khoản.
-
-API đề xuất:
-
-- GET /users/me
-- PATCH /users/me
-- GET /users
-- GET /users/:id
-- PATCH /users/:id/status
-- DELETE /users/:id
-
-### 5.3 Restaurant Module
-
-Chức năng:
-
-- Tạo nhà hàng.
-- Cập nhật thông tin nhà hàng.
-- Xem thông tin công khai của nhà hàng.
-- Xem vị trí, giờ hoạt động, menu, mức giá và đánh giá.
-- Admin duyệt nhà hàng.
-- Admin khóa / mở khóa nhà hàng.
-
-Thông tin nhà hàng:
-
-- Tên nhà hàng.
-- Mô tả.
-- Địa chỉ.
-- Tọa độ latitude, longitude.
-- Số điện thoại.
-- Email.
-- Giờ mở cửa.
-- Giờ đóng cửa.
-- Loại món ăn.
-- Mức giá trung bình.
-- Ảnh đại diện.
-- Ảnh mô tả.
-- Trạng thái hoạt động.
-
-API đề xuất:
-
-- GET /restaurant
-- PATCH /restaurant
-- PATCH /restaurant/status
-
-### 5.4 Menu Module
-
-Chức năng:
-
-- Tạo menu cho nhà hàng.
-- Cập nhật menu.
-- Xóa menu.
-- Xem danh sách menu theo nhà hàng.
-- Phân loại menu.
-
-Loại menu ví dụ:
-
-- Món chính.
-- Món phụ.
-- Lẩu.
-- Nước lẩu.
-- Đồ uống.
-- Tráng miệng.
-- Combo.
-- Món chay.
-
-API đề xuất:
-
-- GET /restaurants/:restaurantId/menus
-- POST /restaurants/:restaurantId/menus
-- PATCH /menus/:id
-- DELETE /menus/:id
-
-### 5.5 Food Module
-
-Chức năng:
-
-- Thêm món ăn.
-- Sửa món ăn.
-- Xóa món ăn.
-- Cập nhật hình ảnh món ăn.
-- Cập nhật giá.
-- Cập nhật trạng thái còn món / hết món.
-- Tìm kiếm món ăn.
-- Lọc món ăn theo loại.
-
-Thông tin món ăn:
-
-- Tên món.
-- Mô tả.
-- Giá.
-- Hình ảnh.
-- Loại món.
-- Khẩu vị.
-- Mức độ cay.
-- Có phải món chay không.
-- Có chứa hải sản không.
-- Thành phần gây dị ứng.
-- Trạng thái còn hàng.
-
-API đề xuất:
-
-- GET /foods
-- GET /foods/:id
-- POST /foods
-- PATCH /foods/:id
-- DELETE /foods/:id
-- PATCH /foods/:id/status
-
-### 5.6 Table Module
-
-Chức năng:
-
-- Thêm bàn.
-- Sửa bàn.
-- Xóa bàn.
-- Cập nhật trạng thái bàn.
-- Xem bàn trống theo ngày giờ.
-- Kiểm tra bàn có phù hợp số lượng khách không.
-
-Trạng thái bàn:
-
-- Available: trống.
-- Reserved: đã đặt.
-- Occupied: đang sử dụng.
-- Cleaning: đang dọn.
-- Maintenance: bảo trì.
-
-API đề xuất:
-
-- GET /restaurants/:restaurantId/tables
-- POST /restaurants/:restaurantId/tables
-- PATCH /tables/:id
-- DELETE /tables/:id
-- GET /restaurants/:restaurantId/available-tables
-
-### 5.7 Booking Module
-
-Chức năng:
-
-- Người dùng đặt bàn.
-- Chọn nhà hàng.
-- Chọn ngày giờ.
-- Chọn số lượng khách.
-- Chọn bàn nếu hệ thống cho phép.
-- Thêm ghi chú.
-- Nhà hàng xác nhận hoặc từ chối.
-- Người dùng hủy đặt bàn.
-- Nhân viên check-in khách.
-- Hoàn tất đặt bàn.
-
-Trạng thái booking:
-
-- Pending: chờ xác nhận.
-- Confirmed: đã xác nhận.
-- CheckedIn: khách đã đến.
-- Completed: hoàn thành.
-- Cancelled: đã hủy.
-- Rejected: nhà hàng từ chối.
-- NoShow: khách không đến.
-
-API đề xuất:
-
-- POST /bookings
-- GET /bookings/my
-- GET /bookings/:id
-- GET /restaurants/:restaurantId/bookings
-- PATCH /bookings/:id/confirm
-- PATCH /bookings/:id/reject
-- PATCH /bookings/:id/cancel
-- PATCH /bookings/:id/check-in
-- PATCH /bookings/:id/complete
-
-### 5.8 Pre-order Module
-
-Chức năng:
-
-- Người dùng đặt món trước sau khi đặt bàn.
-- Chọn món.
-- Chọn số lượng.
-- Thêm ghi chú cho từng món.
-- Tính tổng tiền.
-- Nhà hàng xem danh sách món cần chuẩn bị.
-- Cập nhật trạng thái chuẩn bị món.
-
-Trạng thái order:
-
-- Pending: chờ xử lý.
-- Preparing: đang chuẩn bị.
-- Ready: đã sẵn sàng.
-- Served: đã phục vụ.
-- Cancelled: đã hủy.
-
-API đề xuất:
-
-- POST /orders
-- GET /orders/my
-- GET /orders/:id
-- GET /restaurants/:restaurantId/orders
-- PATCH /orders/:id/status
-
-### 5.9 Payment Module
-
-Chức năng:
-
-- Thanh toán tiền cọc đặt bàn.
-- Thanh toán món đặt trước.
-- Thanh toán toàn bộ hóa đơn.
-- Kiểm tra trạng thái thanh toán.
-- Lưu lịch sử giao dịch.
-- Hoàn tiền nếu cần.
-- Xử lý callback từ cổng thanh toán.
-
-Phương thức thanh toán:
-
-- VNPay.
-- MoMo.
-- ZaloPay.
-- Stripe nếu cần quốc tế.
-
-Trạng thái payment:
-
-- Pending: chờ thanh toán.
-- Paid: đã thanh toán.
-- Failed: thất bại.
-- Cancelled: đã hủy.
-- Refunded: đã hoàn tiền.
-
-API đề xuất:
-
-- POST /payments/create
-- GET /payments/:id
-- POST /payments/vnpay/callback
-- POST /payments/momo/callback
-- POST /payments/refund
-
-### 5.10 AI Recommendation Module
-
-Chức năng:
-
-- AI gợi ý món ăn theo khẩu vị.
-- AI gợi ý nước lẩu.
-- AI gợi ý combo theo ngân sách.
-- AI gợi ý món phù hợp số lượng người.
-- AI gợi ý món theo món đang xem.
-- AI lưu lịch sử gợi ý để cá nhân hóa lần sau.
-
-Dữ liệu đầu vào:
-
-- Khẩu vị người dùng.
-- Mức độ cay.
-- Ngân sách.
-- Số lượng người.
-- Dị ứng thực phẩm.
-- Món yêu thích.
-- Nhà hàng đang xem.
-- Menu của nhà hàng.
-
-Kết quả AI trả về:
-
-- Danh sách món đề xuất.
-- Lý do đề xuất.
-- Combo phù hợp.
-- Nước lẩu phù hợp.
-- Tổng giá ước tính.
-
-API đề xuất:
-
-- POST /ai/recommend-foods
-- POST /ai/recommend-hotpot
-- POST /ai/recommend-combo
-- GET /ai/history
-
-### 5.11 AI Chatbot Booking Module
-
-Chức năng:
-
-- AI hỏi người dùng muốn đặt bàn ở đâu.
-- AI hỏi số lượng người.
-- AI hỏi thời gian.
-- AI hỏi khẩu vị.
-- AI kiểm tra khung giờ và bàn còn trống của nhà hàng.
-- AI hướng dẫn người dùng hoàn tất đặt bàn.
-- AI trả lời câu hỏi về menu, thanh toán, hủy bàn.
-
-API đề xuất:
-
-- POST /ai/chat
-- POST /ai/booking-assistant
-
-### 5.12 Review Module
-
-Chức năng:
-
-- Người dùng đánh giá nhà hàng sau khi hoàn tất booking.
-- Đánh giá số sao.
-- Viết bình luận.
-- Upload hình ảnh.
-- Báo cáo đánh giá vi phạm.
-- Admin ẩn đánh giá không phù hợp.
-- Nhà hàng phản hồi đánh giá.
-
-API đề xuất:
-
-- POST /reviews
-- GET /restaurants/:restaurantId/reviews
-- PATCH /reviews/:id
-- DELETE /reviews/:id
-- POST /reviews/:id/report
-- POST /reviews/:id/reply
-
-### 5.13 Voucher Module
-
-Chức năng:
-
-- Tạo mã giảm giá.
-- Sửa mã giảm giá.
-- Xóa mã giảm giá.
-- Kiểm tra mã giảm giá.
-- Áp dụng mã vào booking hoặc order.
-- Giới hạn số lượt dùng.
-- Giới hạn thời gian sử dụng.
-
-API đề xuất:
-
-- GET /vouchers
-- POST /vouchers
-- PATCH /vouchers/:id
-- DELETE /vouchers/:id
-- POST /vouchers/validate
-
-### 5.14 Notification Module
-
-Chức năng:
-
-- Gửi thông báo đặt bàn thành công.
-- Gửi thông báo nhà hàng xác nhận bàn.
-- Gửi thông báo thanh toán thành công.
-- Gửi nhắc lịch trước giờ đặt bàn.
-- Gửi thông báo voucher mới.
-- Gửi thông báo khi nhà hàng phản hồi đánh giá.
-
-Kênh thông báo:
-
-- Website notification.
-- Email.
-- SMS nếu có.
-- Zalo OA nếu có.
-
-API đề xuất:
-
-- GET /notifications/my
-- PATCH /notifications/:id/read
-- POST /notifications/send
-
-### 5.15 Dashboard Module
-
-Chức năng cho Admin:
-
-- Tổng số người dùng.
-- Tổng số nhà hàng.
-- Tổng số booking.
-- Tổng doanh thu.
-- Số giao dịch thành công.
-- Nhà hàng doanh thu cao.
-- Nhà hàng bị báo cáo nhiều.
-- Món ăn được đặt nhiều.
-
-Chức năng cho Restaurant Owner:
-
-- Doanh thu theo ngày.
-- Doanh thu theo tháng.
-- Số lượt đặt bàn.
-- Tỷ lệ hủy bàn.
-- Tỷ lệ khách không đến.
-- Món ăn bán chạy.
-- Khung giờ đông khách.
-- Đánh giá trung bình.
-
-API đề xuất:
-
-- GET /dashboard/admin/overview
-- GET /dashboard/restaurant/:restaurantId/overview
-- GET /dashboard/restaurant/:restaurantId/revenue
-- GET /dashboard/restaurant/:restaurantId/bookings
-- GET /dashboard/restaurant/:restaurantId/top-foods
-
-### 5.16 Activity Log Module
-
-Chức năng:
-
-- Ghi lại hoạt động quan trọng.
-- Ghi lại admin khóa tài khoản.
-- Ghi lại nhà hàng cập nhật thông tin.
-- Ghi lại giao dịch thanh toán.
-- Ghi lại thay đổi trạng thái booking.
-- Super Admin có thể xem toàn bộ log.
-
-API đề xuất:
-
-- GET /activity-logs
-- GET /activity-logs/:id
-
----
-
-## 6. Cấu trúc database đề xuất
-
-Các bảng chính:
-
-- users
-- roles
-- user_roles
-- restaurants
-- restaurant_images
-- restaurant_tables
-- menus
-- food_items
-- bookings
-- booking_items
-- orders
-- order_items
-- payments
-- reviews
-- review_images
-- vouchers
-- notifications
-- ai_recommendations
-- activity_logs
-
----
-
-## 7. Mô tả bảng database
-
-### 7.1 users
-
-- id
-- full_name
-- email
-- phone
-- password_hash
-- avatar_url
-- status
-- created_at
-- updated_at
-
-### 7.2 roles
-
-- id
-- name
-- description
-
-Vai trò mặc định:
-
-- GUEST
-- CUSTOMER
-- RESTAURANT_OWNER
-- STAFF
-- ADMIN
-- SUPER_ADMIN
-
-### 7.3 user_roles
-
-- id
-- user_id
-- role_id
-
-### 7.4 restaurants
-
-- id
-- owner_id
-- name
-- description
-- address
-- latitude
-- longitude
-- phone
-- email
-- open_time
-- close_time
-- cuisine_type
-- average_price
-- status
-- created_at
-- updated_at
-
-### 7.5 restaurant_tables
-
-- id
-- restaurant_id
-- table_name
-- capacity
-- area
-- status
-- created_at
-- updated_at
-
-### 7.6 menus
-
-- id
-- restaurant_id
-- name
-- description
-- status
-
-### 7.7 food_items
-
-- id
-- restaurant_id
-- menu_id
-- name
-- description
-- price
-- image_url
-- food_type
-- spicy_level
-- is_vegetarian
-- contains_seafood
-- allergens
-- status
-- created_at
-- updated_at
-
-### 7.8 bookings
-
-- id
-- user_id
-- restaurant_id
-- table_id
-- booking_date
-- booking_time
-- number_of_people
-- note
-- status
-- deposit_amount
-- created_at
-- updated_at
-
-### 7.9 booking_items
-
-- id
-- booking_id
-- food_item_id
-- quantity
-- price
-- note
-
-### 7.10 orders
-
-- id
-- user_id
-- restaurant_id
-- booking_id
-- total_amount
-- status
-- created_at
-- updated_at
-
-### 7.11 order_items
-
-- id
-- order_id
-- food_item_id
-- quantity
-- price
-- note
-
-### 7.12 payments
-
-- id
-- user_id
-- booking_id
-- order_id
-- amount
-- payment_method
-- transaction_code
-- status
-- paid_at
-- created_at
-
-### 7.13 reviews
-
-- id
-- user_id
-- restaurant_id
-- booking_id
-- rating
-- comment
-- status
-- created_at
-- updated_at
-
-### 7.14 vouchers
-
-- id
-- restaurant_id
-- code
-- discount_type
-- discount_value
-- min_order_amount
-- max_discount_amount
-- start_date
-- end_date
-- usage_limit
-- used_count
-- status
-
-### 7.15 notifications
-
-- id
-- user_id
-- title
-- content
-- type
-- is_read
-- created_at
-
-### 7.16 ai_recommendations
-
-- id
-- user_id
-- restaurant_id
-- input_preferences
-- recommended_items
-- reason
-- created_at
-
-### 7.17 activity_logs
-
-- id
-- user_id
-- action
-- target_type
-- target_id
-- description
-- created_at
-
----
-
-## 8. Luồng hoạt động chính
-
-### 8.1 Luồng xem thông tin và vị trí nhà hàng
-
-1. Người dùng mở trang thông tin nhà hàng.
-2. Frontend xin quyền lấy vị trí hiện tại.
-3. Người dùng cho phép truy cập vị trí.
-4. Frontend gửi latitude và longitude lên backend.
-5. Hệ thống hiển thị khoảng cách và hướng dẫn đường đến HotpotHub.
-6. Backend sắp xếp nhà hàng theo khoảng cách.
-7. Frontend hiển thị danh sách và bản đồ.
-
-### 8.2 Luồng AI gợi ý món ăn
-
-1. Người dùng nhập khẩu vị.
-2. Người dùng chọn ngân sách.
-3. Người dùng chọn số người.
-4. Frontend gửi thông tin lên AI API của backend.
-5. Backend lấy menu nhà hàng từ database.
-6. Backend gửi menu và khẩu vị người dùng sang AI service.
-7. AI trả về danh sách món phù hợp.
-8. Backend lưu lịch sử gợi ý.
-9. Frontend hiển thị món được gợi ý.
-
-### 8.3 Luồng đặt bàn
-
-1. Người dùng chọn nhà hàng.
-2. Người dùng chọn ngày, giờ và số lượng người.
-3. Hệ thống kiểm tra bàn trống.
-4. Người dùng nhập ghi chú nếu có.
-5. Người dùng gửi yêu cầu đặt bàn.
-6. Backend tạo booking trạng thái Pending.
-7. Nhà hàng nhận thông báo.
-8. Nhà hàng xác nhận hoặc từ chối.
-9. Người dùng nhận thông báo kết quả.
-10. Nếu cần cọc, người dùng thanh toán.
-11. Booking chuyển sang Confirmed sau khi thanh toán thành công.
-
-### 8.4 Luồng đặt món trước
-
-1. Người dùng đã có booking.
-2. Người dùng mở menu nhà hàng.
-3. Người dùng chọn món.
-4. Người dùng nhập số lượng.
-5. Người dùng xác nhận đặt món.
-6. Backend tạo order hoặc booking_items.
-7. Nhà hàng nhận thông tin món cần chuẩn bị.
-8. Nhân viên cập nhật trạng thái món.
-
-### 8.5 Luồng thanh toán
-
-1. Người dùng chọn thanh toán.
-2. Frontend gửi yêu cầu tạo giao dịch.
-3. Backend tạo payment trạng thái Pending.
-4. Backend gọi cổng thanh toán.
-5. Người dùng thanh toán trên cổng thanh toán.
-6. Cổng thanh toán gửi callback về backend.
-7. Backend xác minh giao dịch.
-8. Nếu thành công, payment chuyển sang Paid.
-9. Booking hoặc order được cập nhật trạng thái.
-10. Người dùng nhận thông báo thanh toán thành công.
-
----
-
-## 9. Sơ đồ cấu trúc tổng thể
-
-```txt
-User / Customer / Owner / Admin
-            |
-            v
-+-----------------------------+
-| Next.js Frontend            |
-| Tailwind CSS UI             |
-| Pages + Components          |
-+-----------------------------+
-            |
-            v
-+-----------------------------+
-| NestJS Backend API          |
-| Auth, User, Restaurant      |
-| Booking, Order, Payment, AI |
-+-----------------------------+
-     |            |            |
-     v            v            v
-+----------+  +----------+  +----------------+
-|PostgreSQL|  |AI Service|  |Payment Gateway |
-|Database  |  |OpenAI    |  |VNPay/MoMo      |
-+----------+  +----------+  +----------------+
-     |
-     v
-+-----------------------------+
-| Dashboard / Reports / Logs  |
-+-----------------------------+
-```
-
----
-
-## 10. Sơ đồ module backend
-
-```txt
-NestJS Backend
-|
-├── Auth Module
-├── User Module
-├── Role Module
-├── Restaurant Module
-├── Menu Module
-├── Food Module
-├── Table Module
-├── Booking Module
-├── Order Module
-├── Payment Module
-├── AI Module
-├── Review Module
-├── Voucher Module
-├── Notification Module
-├── Dashboard Module
-└── Activity Log Module
-```
-
----
-
-## 11. Sơ đồ frontend Next.js
-
-```txt
-Next.js Frontend
-|
-├── Public Pages
-|   ├── Home Page
-|   ├── Restaurant List Page
-|   ├── Restaurant Detail Page
-|   ├── Menu Page
-|   ├── Login Page
-|   └── Register Page
-|
-├── Customer Pages
-|   ├── Profile Page
-|   ├── Nearby Restaurants Page
-|   ├── AI Recommendation Page
-|   ├── Booking Page
-|   ├── Payment Page
-|   ├── Booking History Page
-|   └── Review Page
-|
-├── Restaurant Owner Pages
-|   ├── Owner Dashboard
-|   ├── Manage Restaurant
-|   ├── Manage Tables
-|   ├── Manage Menus
-|   ├── Manage Foods
-|   ├── Manage Bookings
-|   ├── Manage Orders
-|   ├── Manage Reviews
-|   └── Revenue Statistics
-|
-└── Admin Pages
-    ├── Admin Dashboard
-    ├── Manage Users
-    ├── Manage Restaurants
-    ├── Approve Restaurants
-    ├── Manage Payments
-    ├── Manage Reports
-    ├── Manage Roles
-    └── Activity Logs
-```
-
----
-
-## 12. Cấu trúc thư mục frontend đề xuất
-
-```txt
-frontend/
-|
-├── app/
-|   ├── page.tsx
-|   ├── login/
-|   ├── register/
-|   ├── restaurants/
-|   ├── restaurants/[id]/
-|   ├── nearby/
-|   ├── ai-recommendation/
-|   ├── booking/
-|   ├── payment/
-|   ├── profile/
-|   ├── owner/
-|   └── admin/
-|
-├── components/
-|   ├── common/
-|   ├── layout/
-|   ├── restaurant/
-|   ├── food/
-|   ├── booking/
-|   ├── payment/
-|   ├── ai/
-|   └── dashboard/
-|
-├── services/
-|   ├── auth.service.ts
-|   ├── user.service.ts
-|   ├── restaurant.service.ts
-|   ├── food.service.ts
-|   ├── booking.service.ts
-|   ├── order.service.ts
-|   ├── payment.service.ts
-|   └── ai.service.ts
-|
-├── hooks/
-├── types/
-├── utils/
-└── styles/
-```
-
----
-
-## 13. Cấu trúc thư mục backend đề xuất
-
-```txt
-backend/
-|
-├── src/
-|   ├── auth/
-|   ├── users/
-|   ├── roles/
-|   ├── restaurants/
-|   ├── menus/
-|   ├── foods/
-|   ├── tables/
-|   ├── bookings/
-|   ├── orders/
-|   ├── payments/
-|   ├── ai/
-|   ├── reviews/
-|   ├── vouchers/
-|   ├── notifications/
-|   ├── dashboard/
-|   ├── activity-logs/
-|   ├── prisma/
-|   ├── common/
-|   └── main.ts
-|
-├── prisma/
-|   ├── schema.prisma
-|   └── seed.ts
-|
-├── test/
-└── package.json
-```
-
----
-
-## 14. Yêu cầu bảo mật
-
-1. Mã hóa mật khẩu bằng bcrypt.
-2. Xác thực bằng JWT.
-3. Phân quyền theo role.
-4. Kiểm tra quyền ở backend, không chỉ ở frontend.
-5. Validate dữ liệu đầu vào.
-6. Chống spam request cơ bản.
-7. Không lưu thông tin thẻ thanh toán trực tiếp.
-8. Kiểm tra callback thanh toán từ cổng thanh toán.
-9. Log các hành động quan trọng.
-10. Ẩn API key trong biến môi trường.
-
----
-
-## 15. Biến môi trường cần có
-
-Frontend:
-
-```env
-NEXT_PUBLIC_API_URL=
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
-```
-
-Backend:
-
-```env
-DATABASE_URL=
-JWT_SECRET=
-OPENAI_API_KEY=
-GOOGLE_MAPS_API_KEY=
-VNPAY_SECRET=
-MOMO_SECRET=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-```
-
----
-
-## 16. Yêu cầu giao diện
-
-Giao diện cần có phong cách:
-
-- Hiện đại.
-- Dễ sử dụng.
-- Responsive trên điện thoại và máy tính.
-- Có màu chủ đạo liên quan đến ẩm thực.
-- Có dashboard rõ ràng.
-- Có card nhà hàng.
-- Có card món ăn.
-- Có form đặt bàn dễ hiểu.
-- Có chatbot AI nổi ở góc màn hình.
-- Có bản đồ hiển thị vị trí nhà hàng.
-- Có thông báo trạng thái đặt bàn và thanh toán.
-
----
-
-## 17. Các màn hình cần xây dựng
-
-### Public
-
-- Trang chủ.
-- Trang đăng nhập.
-- Trang đăng ký.
-- Trang giới thiệu và thông tin nhà hàng.
-- Trang chi tiết nhà hàng.
-- Trang menu nhà hàng.
-
-### Customer
-
-- Trang hồ sơ cá nhân.
-- Trang vị trí và chỉ đường đến nhà hàng.
-- Trang AI gợi ý món ăn.
-- Trang AI gợi ý nước lẩu.
-- Trang đặt bàn.
-- Trang đặt món trước.
-- Trang thanh toán.
-- Trang lịch sử đặt bàn.
-- Trang đánh giá.
-
-### Restaurant Owner
-
-- Dashboard chủ nhà hàng.
-- Quản lý thông tin nhà hàng.
-- Quản lý bàn.
-- Quản lý menu.
-- Quản lý món ăn.
-- Quản lý đặt bàn.
-- Quản lý đơn món.
-- Quản lý voucher.
-- Quản lý đánh giá.
-- Thống kê doanh thu.
-- Quản lý nhân viên.
-
-### Admin
-
-- Dashboard admin.
-- Quản lý người dùng.
-- Quản lý nhà hàng.
-- Duyệt nhà hàng.
-- Quản lý giao dịch.
-- Quản lý báo cáo vi phạm.
-- Quản lý đánh giá.
-- Quản lý phân quyền.
-- Quản lý thông báo.
-- Nhật ký hoạt động.
-
----
-
-## 18. Thứ tự phát triển đề xuất cho AI Planner
-
-### Giai đoạn 1: Khởi tạo dự án
-
-- Tạo project frontend Next.js.
-- Cài Tailwind CSS.
-- Tạo project backend NestJS.
-- Cài Prisma.
-- Kết nối PostgreSQL.
-- Cấu hình env.
-- Cấu hình CORS giữa frontend và backend.
-
-### Giai đoạn 2: Thiết kế database
-
-- Tạo Prisma schema.
-- Tạo các model chính.
-- Tạo migration.
-- Tạo seed data cho roles, users, restaurants, menus, foods.
-
-### Giai đoạn 3: Xây dựng Authentication
-
-- Đăng ký.
-- Đăng nhập.
-- JWT.
-- Middleware bảo vệ route.
-- Role guard.
-- API lấy thông tin người dùng hiện tại.
-
-### Giai đoạn 4: Xây dựng quản lý nhà hàng
-
-- CRUD nhà hàng.
-- Upload ảnh nhà hàng.
-- Lọc nhà hàng.
-- Hiển thị thông tin, vị trí và chỉ đường đến nhà hàng.
-- Xây dựng trang giới thiệu nhà hàng ở frontend.
-- Trang chi tiết nhà hàng frontend.
-
-### Giai đoạn 5: Xây dựng menu và món ăn
-
-- CRUD menu.
-- CRUD món ăn.
-- Cập nhật trạng thái món.
-- Hiển thị menu ở frontend.
-
-### Giai đoạn 6: Xây dựng quản lý bàn
-
-- CRUD bàn.
-- Cập nhật trạng thái bàn.
-- Kiểm tra bàn trống theo ngày giờ.
-
-### Giai đoạn 7: Xây dựng đặt bàn
-
-- Tạo booking.
-- Xem booking của người dùng.
-- Nhà hàng xác nhận / từ chối booking.
-- Người dùng hủy booking.
-- Nhân viên check-in.
-- Hoàn tất booking.
-
-### Giai đoạn 8: Xây dựng đặt món trước
-
-- Thêm món vào booking.
-- Tạo order.
-- Cập nhật trạng thái order.
-- Hiển thị đơn món cho nhà hàng.
-
-### Giai đoạn 9: Xây dựng thanh toán
-
-- Tạo payment.
-- Tích hợp cổng thanh toán.
-- Xử lý callback.
-- Cập nhật trạng thái payment.
-- Cập nhật booking/order sau thanh toán.
-
-### Giai đoạn 10: Xây dựng AI
-
-- API gợi ý món ăn.
-- API gợi ý nước lẩu.
-- API gợi ý combo.
-- Chatbot hỗ trợ đặt bàn.
-- Lưu lịch sử gợi ý.
-
-### Giai đoạn 11: Xây dựng đánh giá
-
-- Người dùng đánh giá nhà hàng.
-- Hiển thị đánh giá.
-- Nhà hàng phản hồi đánh giá.
-- Admin xử lý đánh giá vi phạm.
-
-### Giai đoạn 12: Xây dựng notification
-
-- Tạo thông báo khi booking thay đổi.
-- Tạo thông báo khi payment thành công.
-- Hiển thị danh sách thông báo.
-- Đánh dấu đã đọc.
-
-### Giai đoạn 13: Xây dựng dashboard
-
-- Dashboard admin.
-- Dashboard chủ nhà hàng.
-- Thống kê doanh thu.
-- Thống kê booking.
-- Thống kê món bán chạy.
-
-### Giai đoạn 14: Hoàn thiện UI/UX
-
-- Responsive.
-- Loading state.
-- Error state.
-- Empty state.
-- Toast notification.
-- Modal xác nhận.
-- Tối ưu giao diện dashboard.
-
-### Giai đoạn 15: Kiểm thử và triển khai
-
-- Test API.
-- Test phân quyền.
-- Test booking.
-- Test payment callback.
-- Test AI recommendation.
-- Fix bug.
-- Deploy frontend.
-- Deploy backend.
-- Deploy database.
-
----
-
-## 19. Quy tắc dành cho AI khi code
-
-1. Không viết toàn bộ dự án một lần.
-2. Chia thành từng module nhỏ.
-3. Mỗi module phải có:
-   - Backend API.
-   - DTO validation.
-   - Service xử lý logic.
-   - Controller nhận request.
-   - Prisma query.
-   - Frontend page.
-   - Frontend service gọi API.
-4. Sau mỗi module phải kiểm tra chạy được.
-5. Không bỏ qua authentication và phân quyền.
-6. Không hard-code API key.
-7. Code phải dễ đọc, dễ mở rộng.
-8. Tên biến rõ ràng.
-9. Có xử lý lỗi.
-10. Có kiểm tra dữ liệu đầu vào.
-
----
-
-## 20. Kết quả mong muốn
-
-1. Website khách hàng để xem nhà hàng, menu, đặt bàn, gọi món trước và thanh toán.
-2. AI gợi ý món ăn, nước lẩu, combo.
-3. Chatbot AI hỗ trợ đặt bàn.
-4. Dashboard cho chủ nhà hàng.
-5. Dashboard cho admin.
-6. Hệ thống phân quyền đầy đủ.
-7. Database PostgreSQL rõ ràng.
-8. Backend NestJS có cấu trúc module.
-9. Frontend Next.js đẹp, responsive.
-10. Hệ thống có thể phát triển tiếp thành app mobile hoặc sản phẩm thật.
+### 3.2 Ma trận yêu cầu đích
+
+Ký hiệu: “Riêng” = chỉ dữ liệu của tài khoản đó; “Có” = được phép trong phạm vi nhà hàng; “Không” = từ chối. Backend phải kiểm tra quyền và quyền sở hữu dữ liệu, không chỉ ẩn nút frontend.
+
+| Chức năng | Guest | CUSTOMER | STAFF | OWNER | ADMIN |
+|---|---|---|---|---|---|
+| Xem thông tin, thực đơn, đánh giá công khai | Có | Có | Có | Có | Có |
+| Xem khả dụng bàn (không lộ thông tin khách) | Không | Có | Có | Có | Có |
+| Sửa hồ sơ, đổi mật khẩu của mình | Không | Riêng | Riêng | Riêng | Riêng |
+| Đặt bàn, đặt món trước với nhánh gọi món, xem/hủy booking theo chính sách | Không | Riêng | Có, cho khách | Có | Có |
+| Xác nhận/từ chối booking, check-in, mở bàn vãng lai | Không | Không | Có | Có | Có |
+| Cập nhật món tại bàn, trạng thái bếp/phục vụ | Không | Không | Có | Có | Có |
+| Cập nhật đang dọn → trống | Không | Không | Có | Có | Có |
+| Thu tiền theo hóa đơn hệ thống, đóng bàn | Không | Không | Có | Có | Có |
+| Thanh toán online của khách | Không | Riêng | Không | Không | Không |
+| Xem hóa đơn phục vụ thu tiền | Không | Riêng | Có | Có | Có |
+| Sửa giá, món, loại nồi, cấu hình bàn | Không | Không | Không | Có | Có |
+| Báo hết món/còn món trong ca | Không | Không | Có | Có | Có |
+| Giảm giá thủ công, duyệt hoàn tiền | Không | Không | Không | Có | Có |
+| Xem doanh thu tổng, xuất báo cáo | Không | Không | Không | Có | Có |
+| Cập nhật nội dung nhà hàng/banner/chính sách | Không | Không | Không | Có | Có |
+| Phản hồi đánh giá (voucher chưa áp dụng) | Không | Không | Không | Có | Có |
+| Tạo/khóa tài khoản STAFF | Không | Không | Không | Có | Có |
+| Quản lý CUSTOMER, OWNER và ADMIN | Không | Không | Không | Không | Có |
+| Tạo tài khoản ADMIN | Không | Không | Không | Không | Có |
+| Đánh giá sau hoàn tất dịch vụ, AI cá nhân, thông báo | Không | Riêng | Riêng | Riêng | Riêng |
+| Xem nhật ký vận hành | Không | Không | Không | Có | Có |
+| Xem nhật ký quản trị tài khoản, cấu hình hệ thống | Không | Không | Không | Không | Có |
+
+Nguyên tắc triển khai: OWNER không tự nâng role hoặc quản lý ADMIN/OWNER khác. Không xóa lịch sử tài chính khi khóa tài khoản. Bảo vệ admin hoạt động cuối cùng khỏi bị vô hiệu hóa. Những nguyên tắc này là yêu cầu đích, chưa có API thực thi.
+
+## 4. Quyết định nghiệp vụ
+
+Các quyết định sau do chủ dự án xác nhận ngày 2026-12-07. Quy tắc mới nhất: chỉ nhánh gọi món có đặt món trước mới cọc 30% tổng giá trị món đã đặt. Buffet hoặc chỉ đặt bàn không đặt món đều không cọc. Bỏ hoàn toàn mức cọc 50.000đ/người và mức cọc tối thiểu theo đầu người.
+
+### 4.1 Mô hình, giá và quyền lợi
+
+- Phục vụ cả buffet và gọi món. Một bàn buffet dùng chung một gói. Bàn dùng buffet được gọi thêm món ngoài gói tại quán, tính phí riêng.
+- Có ba gói; gói đắt hơn có nhiều loại món hơn. Tôm hùm, cua thuộc quyền lợi buffet gói cao nhất; khách gói thấp có thể gọi riêng ngoài gói theo giá niêm yết.
+- Quan hệ món–gói phải được quản lý rõ ràng; danh sách/số lượng loại món cụ thể sẽ được nhập ở bước thực đơn, không tự tạo từ mô tả này.
+- Buffet không chọn món trước khi đến quán. Các món gọi thêm ngoài gói cũng gọi tại quán, không đặt trước.
+- Khách không dùng buffet được đặt món trước trên web hoặc chỉ đặt bàn rồi chọn món tại quán.
+- Trang /booking cho khách chọn hai hướng và đi tới /booking/buffet và /booking/a-la-carte (đã triển khai đặt bàn không cọc). Pot Builder gọi món chỉ lưu lựa chọn, chưa gửi bếp/thu cọc; giỏ món đặt trước/cọc 30% sẽ triển khai riêng.
+- Trang buffet chỉ nhập thông tin đặt bàn/gói/số khách, không có giỏ món hoặc bước cọc. Trang gọi món hiện có lựa chọn nồi/nước lẩu không cọc; giỏ món đặt trước tùy chọn là yêu cầu bước sau, chưa triển khai.
+- Giá đã bao gồm thuế; không cộng thêm 8% như Dashboard mẫu. Mức thuế để tách phần thuế trên hóa đơn chưa được cung cấp, không suy ra là 0% hay 8%.
+- Hiện chưa có voucher; không hiển thị hoặc áp dụng mã giảm giá trong phiên bản này. Giảm giá thủ công chỉ OWNER/ADMIN được thực hiện, có lý do và nhật ký.
+- STAFF được thu tiền theo hóa đơn do hệ thống tính và đóng bàn, không sửa giá/giảm giá thủ công/duyệt hoàn hoặc xem doanh thu tổng.
+
+| Nhóm khách theo chiều cao | Gói 409.000đ | Gói 509.000đ | Gói 559.000đ |
+|---|---:|---:|---:|
+| Dưới 1m | 0đ | 0đ | 0đ |
+| Từ 1m đến hết 1,3m | 245.400đ | 305.400đ | 335.400đ |
+| Trên 1,3m | 409.000đ | 509.000đ | 559.000đ |
+
+Giảm 40% nghĩa là trả 60% giá gói. Đúng 1m và đúng 1,3m đều thuộc nhóm giá trẻ em. Ưu đãi này áp dụng tiền gói buffet; không tự áp dụng cho món gọi ngoài gói.
+
+### 4.2 Lịch đặt và giữ bàn
+
+| Chính sách | Quyết định |
+|---|---|
+| Đặt trước tối thiểu | 60 phút |
+| Đặt trước tối đa | 30 ngày |
+| Thời lượng sử dụng bàn | Tùy chọn, tối đa 120 phút từ check-in hoặc đến giờ đóng cửa |
+| Dọn bàn giữa hai lượt | 15 phút |
+| Giữ bàn khi đến trễ, chưa báo | 15 phút sau giờ hẹn |
+| Khách báo trễ | Cho gia hạn thời gian giữ tối đa 30 phút nếu không ảnh hưởng lượt sau; không tự động cho mọi booking |
+
+Phải kiểm tra cả thời gian sử dụng và dọn bàn khi xếp lịch. Ví dụ khách đến đúng hẹn 18:00: dùng tới 20:00, dọn tới 20:15, lượt tiếp theo sớm nhất 20:15.
+
+Gia hạn giữ bàn tối đa tới giờ hẹn + 30 phút khi khách báo trễ, không cộng thêm 30 phút sau 15 phút mặc định. Không yêu cầu đủ 120 phút trước giờ đóng cửa. Khi đến trễ phải kiểm tra lại khoảng check-in + thời lượng đã chọn (giới hạn đến giờ đóng cửa) + 15 phút dọn với lượt sau; không được tự chồng lịch.
+
+### 4.3 Cọc, hủy và hoàn tiền
+
+| Trường hợp | Quy định |
+|---|---|
+| Đặt buffet | Không cọc; không chọn món trước |
+| Chỉ gọi món, đặt bàn nhưng không đặt món trước | Không cọc |
+| Chỉ gọi món, có đặt món trước trên web | Cọc = 30% × tổng giá trị món đã đặt; không có mức tối thiểu theo đầu người |
+| Booking có yêu cầu cọc | Hạn thanh toán 15 phút từ khi tạo đơn |
+| Hết hạn mà chưa thanh toán | Tự động hủy booking và giải phóng phần giữ chỗ của booking |
+| Khách hủy ít nhất 30 phút trước giờ hẹn | Hoàn 100% cọc đã thu |
+| Khách hủy còn dưới 30 phút tới giờ hẹn hoặc sau giờ hẹn | Mất cọc; không hoàn theo chính sách thông thường |
+| Nhà hàng hủy | Hoàn 100% cọc đã thu, không phụ thuộc mốc 30 phút |
+| Cọc được thanh toán sau hạn 15 phút | Hoàn 100%; booking đã hết hạn không được tự khôi phục |
+| Xử lý yêu cầu hoàn | Trong 24 giờ |
+| Khách nhận tiền hoàn | Dự kiến 3–7 ngày làm việc, tùy ngân hàng/phương thức |
+| Khấu trừ cọc hợp lệ | Trừ vào hóa đơn cuối cùng; không phải giảm giá |
+
+Quy ước mốc hủy: còn đúng 30 phút được xếp vào nhánh hoàn 100%; thời điểm nhận yêu cầu tại backend là căn cứ. Không áp dụng mất cọc hoặc hủy vì chưa thanh toán cọc cho booking buffet hoặc booking gọi món không đặt món trước: cả hai đều không yêu cầu cọc.
+
+Khi cọc đến muộn, nhân viên thông báo booking hết hạn, tình trạng hoàn tiền và hướng dẫn khách đặt bàn mới. Chỉ hoàn số tiền thực nhận đã được xác minh, chống hoàn lặp. Phân biệt thanh toán thực sự muộn với callback gửi muộn cho khoản thanh toán đúng hạn; cần đối soát thời điểm từ cổng thanh toán, không chỉ dùng thời điểm nhận callback.
+
+No-show không cọc đã chốt: nhân viên đánh dấu sau hạn giữ 15 phút hoặc 30 phút nếu được gia hạn, giải phóng allocation; không tự hủy. Đổi lịch và xử lý tiền với no-show có cọc còn chờ R5.
+
+### 4.4 Tính tiền và ví dụ nghiệm thu
+
+- Tiền dùng VND nguyên, tính tại backend từ giá đáng tin cậy.
+- Tiền gói = tổng số khách từng nhóm nhân giá tương ứng. Món thuộc gói không tính thêm từng đĩa, nhưng vẫn lưu số lượng/trạng thái phục vụ.
+- Món ngoài gói/gọi riêng = số lượng nhân đơn giá đã lưu. Hiển thị rõ phí trước khi khách xác nhận gọi.
+- Tổng hóa đơn = tiền gói + món tính riêng + phụ phí đã được cấu hình/chốt − giảm thủ công được phê duyệt. Giá đã gồm thuế nên không cộng thêm thuế vào tổng này.
+- Chưa có quyết định về phụ phí thì không tự thu phụ phí nồi/bàn/ngày lễ từ seed mẫu.
+- Tổng giá trị món đặt trước = tổng (số lượng × đơn giá niêm yết đã gồm thuế) của các món trong đơn đặt trước, tính lại tại backend. Cọc bằng 30% giá trị này, không phụ thuộc số người hay chiều cao; món gọi thêm tại quán không làm phát sinh cọc đặt trước.
+- Lưu snapshot đơn món làm căn cứ cọc. Quy tắc sửa giỏ món sau khi tạo booking/đã cọc cần xác định trước khi triển khai chức năng sửa, không tự thay đổi khoản cọc đã thu.
+- Còn phải thu = tổng hóa đơn − cọc hợp lệ được áp dụng − các khoản thanh toán khác đã áp dụng. Nếu trả thừa, ghi nhận khoản cần hoàn/trả lại; không xóa số dư bằng cách ép về 0.
+- Lưu snapshot gói, món thuộc gói, đơn giá, nhóm khách, thuế, phụ phí, giảm giá và chính sách để thay đổi sau này không sửa hóa đơn cũ.
+- Giao dịch thu, hoàn, đóng hóa đơn phải chống lặp. Báo cáo tách tiền thu, cọc đang giữ, cọc hoàn/mất theo chính sách và doanh thu.
+- Chỉ đóng bàn khi số dư hóa đơn được giải quyết. Đóng bàn → đang dọn → trống không xóa lịch sử.
+
+Các ví dụ là dữ liệu nghiệm thu, không phải bảng giá món ngoài gói chính thức:
+
+| Kịch bản | Kết quả mong đợi |
+|---|---|
+| 2 khách trên 1,3m + 1 trẻ đúng 1,3m + 1 trẻ dưới 1m, gói 409.000đ | 2 × 409.000 + 245.400 + 0 = 1.063.400đ; cọc buffet 0đ |
+| Nhóm trên gọi thêm 1 món ngoài gói có giá giả định đã gồm thuế 200.000đ | Tổng 1.263.400đ; không cộng thêm 8% |
+| 1 trẻ đúng 1m dùng gói 559.000đ | 335.400đ, không miễn phí |
+| Booking buffet tạo 12:00, chưa có thanh toán lúc 12:16 | Không hủy theo hạn cọc vì booking này không cần cọc |
+| Booking gọi món, chỉ đặt bàn và giỏ món trống | Cọc 0đ; không có bước thanh toán cọc hoặc hủy do hết hạn cọc |
+| Gọi món, đặt trước 2 món giá 200.000đ và 1 món giá 100.000đ | Tổng 500.000đ, cọc 150.000đ bất kể số người; nếu không gọi thêm/điều chỉnh thì cuối bữa còn thu 350.000đ |
+| Gọi món, tổng món đặt trước 100.000đ, nhóm 4 người | Cọc 30.000đ; không nâng lên 200.000đ theo đầu người |
+| Booking có cọc đã xác minh 200.000đ, hẹn 18:00, hủy 17:30 | Hoàn 200.000đ |
+| Cùng booking, hủy 17:31 | Mất 200.000đ cọc |
+| Nhà hàng hủy cùng booking lúc 17:50 | Hoàn 200.000đ |
+| Booking cần cọc tạo 12:00, không trả trước hạn, tiền thực đến 12:16 | Hết hạn/hủy lúc 12:15; hoàn toàn bộ tiền thực nhận, nhân viên hướng dẫn đặt mới |
+
+Các ví dụ có cọc áp dụng nhánh gọi món đặt trước; số người và nhóm chiều cao không tham gia công thức cọc. Mốc 15 phút không áp dụng booking không cọc.
+
+### 4.5 Chi tiết còn mở
+
+| ID | Cần làm rõ | Ảnh hưởng |
+|---|---|---|
+| R3 | Đồ uống/nước lẩu có trong gói không | Quyền lợi gói và cấu hình thực đơn; đã chốt cả bàn cùng một gói |
+| R4 | Phụ phí nào áp dụng, mức thuế để tách hóa đơn, giới hạn giảm thủ công | Cấu hình tài chính; không tự lấy 8%/phụ phí từ dữ liệu mẫu |
+| R5 | No-show không cọc đã chốt/triển khai: nhân viên đánh dấu sau hạn giữ, giải phóng bàn. Còn đổi lịch và xử lý tiền khi no-show có cọc | Vòng đời booking |
+
+R2 đã chốt: ăn tối đa 120 phút từ check-in, mốc gia hạn tối đa tính từ giờ hẹn + 30 phút. R3 đã chốt một phần: một bàn dùng chung một gói buffet.
+
+R1 đã giải quyết: hai trang đặt bàn riêng; buffet không cọc/không đặt món; gọi món có đặt trước cọc 30% tiền món, không đặt trước thì không cọc; bỏ cọc theo đầu người.
+
+Danh sách món và giá gọi riêng cụ thể là dữ liệu nhập ở bước thực đơn; không cần bịa số món để hoàn thành tài liệu. Voucher là tính năng hoãn, không phải câu hỏi còn thiếu của bản hiện tại.
+
+### 4.6 Yêu cầu kỹ thuật chung
+
+- Kiểm tra khoảng đặt trước 60 phút–30 ngày, giờ mở cửa/ngày nghỉ, sức chứa, bảo trì và lịch xung đột.
+- Transaction bảo vệ đặt trùng, tự hủy và callback chạy đồng thời; chỉ giải phóng chỗ của booking tương ứng.
+- Chỉ tạo hạn cọc khi booking thuộc nhánh gọi món và có món đặt trước phải thanh toán cọc. Backend kiểm tra loại booking, giỏ món, giá và tự tính cọc; không nhận giá trị depositRequired tùy ý từ client. Từ chối món đặt trước trong booking buffet.
+- Khách chỉ truy cập/hủy booking của mình; nhân viên chỉ thao tác theo quyền.
+- Hủy và hoàn tiền là quy trình riêng; trạng thái hoàn thành phải có bằng chứng giao dịch.
+- Lưu thời điểm nhất quán; hiển thị lịch phục vụ theo Asia/Ho_Chi_Minh.
+- Thông báo rõ tổng tiền đã gồm thuế, món ngoài gói và điều kiện hủy trước khi xác nhận.
+
+## 5. Các module cần hoàn thiện
+
+| Module | Chức năng đích |
+|---|---|
+| Auth và người dùng | Đăng ký/nhập/xuất, xác thực email, mật khẩu, hồ sơ, khóa tài khoản, quyền sở hữu |
+| Nhà hàng và nội dung | Thông tin liên hệ, giờ phục vụ/ngày nghỉ, ảnh, banner, bản đồ/chỉ đường |
+| Thực đơn | Nước lẩu, đồ nhúng, sốt, đồ uống, ba gói buffet và món gọi riêng; giá, ảnh, dị ứng, độ cay, còn/hết |
+| Bàn và phiên phục vụ | Sức chứa, khu vực, bếp/hút mùi, mở bàn vãng lai, chuyển/gộp nếu được chọn, trạng thái bàn |
+| Booking và Pot Builder | /booking chọn hai trang buffet/gọi món riêng; lịch trống, trạng thái và lịch sử; buffet không chọn món trước; nồi 1/2/4 ngăn theo luồng phục vụ |
+| Đơn món và bếp | Đặt món trước trên web cho nhánh gọi món, gọi thêm tại quán nhiều đợt; phân biệt trong/ngoài gói, số lượng, ghi chú, hủy có lý do, trạng thái bếp |
+| Hóa đơn và giao dịch | Tính tiền backend, thu tiền, đối soát, hoàn tiền, lịch sử, bản in; đóng bàn → dọn → trống |
+| Thanh toán online | Một cổng sandbox trước, xác minh chữ ký/số tiền/mã giao dịch, xử lý callback lặp và đến chậm |
+| Dashboard | Báo cáo theo ngày/tháng, booking, công suất bàn, món bán chạy và giao dịch thực tế |
+| Nhân viên và cấu hình | STAFF thu tiền/đóng bàn theo hóa đơn; OWNER/ADMIN sửa giá, giảm thủ công, duyệt hoàn và xem doanh thu tổng; nhật ký |
+| Realtime và thông báo | Đồng bộ bàn/bếp/booking, phân quyền sự kiện, email xác nhận và nhắc lịch |
+| Đánh giá | Sau dịch vụ, phản hồi, báo cáo và kiểm duyệt; voucher hoãn, chưa áp dụng trong phiên bản hiện tại |
+| AI | Gợi ý từ menu thật theo khẩu vị/dị ứng/ngân sách/số người; chatbot hỗ trợ booking, khách xác nhận trước khi gửi |
+| Vận hành | Kiểm thử, responsive, khả năng truy cập, SEO công khai, triển khai, giám sát, sao lưu/khôi phục |
+
+AI không được bảo đảm món an toàn dị ứng chỉ dựa trên suy luận; dùng thông tin nguyên liệu đã quản lý và hướng dẫn khách xác nhận với nhà hàng khi thiếu dữ liệu.
+
+## 6. Dữ liệu và API
+
+### Hiện có
+
+Schema thực tế ở ../backend/prisma/schema.prisma có 35 model: 32 model sau bước 2 (gồm 10 model cũ và các nhóm vận hành), cộng AuthSession/AuthActionToken/AuthRateBucket ở bước 3. Chi tiết cấu trúc, ràng buộc và migration: [DATABASE_DESIGN.md](DATABASE_DESIGN.md), [AUTH_SECURITY.md](AUTH_SECURITY.md).
+
+Booking.tableId được giữ để tương thích; TableAllocation quản lý khoảng giữ chỗ cho cả booking và phiên bàn. FoodOrder/FoodOrderItem hỗ trợ nhiều đợt gọi, BookingItem cũ vẫn giữ dữ liệu lịch sử. Restaurant.code unique kết hợp CHECK code = HOTPOT_HUB bảo đảm một nhà hàng.
+
+API nghiệp vụ hiện có:
+- POST /api/auth/register
+- POST /api/auth/login
+- GET /api/auth/me
+- GET /api/auth/admins (ADMIN)
+- POST /api/auth/admins (ADMIN)
+
+### Database đã triển khai; API còn phải hoàn thiện
+
+- Đã có diningMode, preorderTotal, depositAmount, depositDueAt và policySnapshot. Service tương lai tính cọc 30% theo món, không tạo hạn cọc cho buffet hoặc gọi món không đặt trước.
+- Đã có ServiceSession, FoodOrder/FoodOrderItem, Invoice/InvoiceLine, Payment/PaymentEvent/Refund và ActivityLog.
+- Đã có ba gói và quan hệ món–gói, nhóm chiều cao và snapshot; seed gói chưa công bố vì danh sách món chưa chốt.
+- Đã có review/ảnh/phản hồi, notification, AI history, activity log và imageId tùy chọn cho món/nước lẩu; chưa có API upload. Voucher tiếp tục hoãn.
+- API công khai dùng /api/restaurant, /api/menu; API bàn, booking, orders, invoices, payments có kiểm tra quyền.
+- Backend tự xác định HotpotHub; không cần bước chọn nhà hàng hoặc tin restaurantId tùy ý từ client.
+- Giữ khóa ngoại restaurantId hiện có; chuẩn hóa tên model/DTO theo schema thật khi thiết kế bước 2.
+- Không xóa cứng món/bàn/người dùng đã có lịch sử giao dịch; dùng ngừng hoạt động khi cần.
+
+## 7. Luồng và quy tắc trạng thái
+
+- Khách buffet: xem gói → đăng nhập → chọn lịch/số khách/gói → gửi booking không chọn món, không cọc → xác nhận → check-in → chọn nồi/nước lẩu, gọi món trong/ngoài gói tại quán → thanh toán → lịch sử/đánh giá.
+- Cổng đặt bàn /booking → chọn “Ăn buffet” hoặc “Gọi món” → trang riêng tương ứng.
+- Khách gọi món có đặt trước: /booking/a-la-carte → chọn lịch/số khách → chọn món/số lượng → xem tổng món và cọc 30% → tạo booking → trả cọc trong 15 phút → xác nhận/check-in → phục vụ món đã đặt, gọi thêm nếu cần → thanh toán trừ cọc.
+- Khách gọi món không đặt trước: /booking/a-la-carte → chọn lịch/số khách, bỏ qua chọn món → tạo booking không cọc → xác nhận/check-in → gọi món tại quán → thanh toán. Không tạo hạn cọc cho nhánh này.
+- Khách vãng lai: STAFF/OWNER/ADMIN mở phiên phục vụ tại bàn trống, không bắt buộc khách tạo tài khoản.
+- Booking: PENDING → CONFIRMED → CHECKED_IN → COMPLETED; CANCELLED/REJECTED/NO_SHOW chỉ từ trạng thái được quy trình cho phép.
+- Bàn: AVAILABLE → OCCUPIED → CLEANING → AVAILABLE cho khách vãng lai; RESERVED dùng khi giữ bàn phù hợp lịch, không coi bàn đã đặt ngày mai là bận cả hôm nay.
+- Món: PENDING → PREPARING → READY → SERVED; quyền hủy/điều chỉnh phụ thuộc trạng thái, có lý do và nhật ký.
+- Không sửa âm thầm hóa đơn đã chốt; điều chỉnh/hoàn phải có lịch sử.
+- Transition cụ thể phải có DTO, kiểm tra quyền, transaction và test trước nghiệm thu module.
+
+## 8. Tiêu chuẩn nghiệm thu
+
+Mỗi module cần API, DTO, service, Prisma query/migration khi cần, UI gọi API, kiểm tra quyền và kiểm thử nghiệp vụ phù hợp. Dữ liệu mẫu và thao tác chỉ trong React state không đạt tiêu chí hoàn thành nghiệp vụ.
+
+Bước 1 chỉ hoàn tất khi:
+- Phạm vi một nhà hàng, role và ma trận quyền được thống nhất.
+- Các quyết định đã chốt tại mục 4 được giữ nhất quán; các mục R3–R5 còn mở được giải quyết hoặc xác định rõ phạm vi/cấu hình trước triển khai.
+- Có ví dụ hóa đơn và tình huống hủy/hoàn với kết quả mong đợi theo chính sách đã chốt.
+- Các tài liệu cùng dùng một bộ quyết định; mọi khác biệt với code được ghi thành việc cần làm.
+
+Bước 2 đã triển khai schema/migration/seed và xác minh database; chưa đồng nghĩa có API hoặc UI nghiệp vụ. Các quyền/chính sách còn cần service kiểm tra như mô tả trong DATABASE_DESIGN.md.

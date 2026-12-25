@@ -1,0 +1,135 @@
+.chat {
+  min-width: 0;
+  margin: 6px -6px -6px;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid #eddad3;
+  background: linear-gradient(#fff3ec, #fffcfa 150px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.chat header,
+.chat form,
+.chat .pick,
+.chat .chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chat header > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  place-items: center;
+  background: #ac2026;
+  color: white;
+  font-size: 20px;
+}
+.chat header div {
+  flex: 1;
+}
+.chat.chat h3 {
+  font-size: 15px;
+  color: #5d211d;
+}
+.chat.chat small {
+  display: block;
+  color: #735952;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.chat .log {
+  min-height: 65px;
+  max-height: 350px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.chat .log p {
+  color: #4e3b34;
+  margin: 0;
+  font-size: 13px;
+}
+.log .answer {
+  background: white;
+  border-radius: 4px 13px 13px;
+  padding: 10px;
+  box-shadow: 0 1px 5px #6c26100e;
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.chat .log .question {
+  margin: 8px 0 10px auto;
+  color: white;
+  background: #9d2524;
+  padding: 7px 10px;
+  border-radius: 12px 12px 3px;
+  width: fit-content;
+  max-width: 92%;
+}
+.chat .log .warning {
+  color: #8f421b;
+  background: #fff5dc;
+  padding: 6px;
+}
+.chat .pick {
+  justify-content: space-between;
+  border-top: 1px solid #f0e4dd;
+  padding: 6px 0;
+}
+.chat .chips {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chat.chat button {
+  font-size: 12px;
+  border: 1px solid #e4cec5;
+  color: #97241b;
+  padding: 6px 9px;
+  border-radius: 18px;
+}
+.chat header button {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+}
+.chat .pick button {
+  min-width: 32px;
+  flex: none;
+  font-weight: bold;
+}
+.chat.chat form input {
+  font-size: 13px;
+  background: white;
+  flex: 1;
+  min-width: 0;
+}
+.chat form button {
+  background: #b11f26;
+  color: white;
+  font-size: 20px;
+  line-height: 1;
+  width: 35px;
+  height: 35px;
+  border: 0;
+  flex: none;
+}
+@media (max-width: 780px) {
+  .chat.chat form input {
+    font-size: 16px;
+  }
+}
+.answer summary {
+  cursor: pointer;
+  color: #9d2524;
+  padding: 7px 0;
+  font-weight: 600;
+}
+.chat .answer p {
+  white-space: pre-line;
+  line-height: 1.65;
+}

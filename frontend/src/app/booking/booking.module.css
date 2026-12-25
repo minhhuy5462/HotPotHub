@@ -1,0 +1,160 @@
+.page {
+  max-width: 1160px;
+  margin: auto;
+  padding: 32px 24px 64px;
+  font-family: Tahoma, sans-serif;
+  color: #392a25;
+}
+.page a {
+  color: #a32e25;
+}
+.page button,
+.page input,
+.page select,
+.page textarea {
+  font: inherit;
+  padding: 11px 12px;
+  border: 1px solid #d8c9bf;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+}
+.page button {
+  cursor: pointer;
+}
+.page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.page input:focus-visible,
+.page select:focus-visible,
+.page textarea:focus-visible,
+.page button:focus-visible {
+  outline: 3px solid #bc5940;
+  outline-offset: 2px;
+}
+.page fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.card,
+.record {
+  border: 1px solid #e7dcd4;
+  border-radius: 14px;
+  padding: 24px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.form,
+.form fieldset {
+  display: grid;
+  gap: 16px;
+}
+.form label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+.form input,
+.form select,
+.form textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.primary {
+  background: #a82e24 !important;
+  color: white !important;
+  border-color: #a82e24 !important;
+}
+.notice {
+  background: #fff4df;
+  color: #68502d;
+  padding: 14px 18px;
+  border-radius: 9px;
+  line-height: 1.7;
+}
+.error {
+  background: #fff0ed;
+  color: #9f2922;
+  padding: 14px;
+  border-radius: 8px;
+}
+.success {
+  background: #eaf5ed;
+  color: #245f39;
+  padding: 16px;
+  border-radius: 8px;
+}
+.tableGrid,
+.pots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tableGrid button {
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+.tableGrid button[aria-pressed="true"] {
+  border: 2px solid #a32e25;
+  background: #fff1ea;
+}
+.records {
+  display: grid;
+  gap: 14px;
+}
+.record p {
+  line-height: 1.7;
+}
+.record dl {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px;
+}
+.record dd {
+  margin: 0;
+}
+.record dt {
+  color: #76645a;
+}
+.badge {
+  display: inline-block;
+  background: #f4e8e0;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+@media (max-width: 780px) {
+  .layout,
+  .row {
+    grid-template-columns: 1fr;
+  }
+  .page {
+    padding: 20px 16px;
+  }
+  .record dl {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}

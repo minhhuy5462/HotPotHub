@@ -1043,8 +1043,13 @@
     text-decoration: none;
   }
 
-  .headerCta {
+  .headerCta[href="/booking"] {
     display: none;
+  }
+
+  .headerCta[href="/login"] {
+    padding: 0 10px;
+    white-space: nowrap;
   }
 
   .mobileMenuButton {

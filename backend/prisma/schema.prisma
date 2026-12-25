@@ -73,21 +73,37 @@ enum OrderItemStatus {
 }
 
 model User {
-  id           String     @id @default(uuid())
-  fullName     String
-  email        String     @unique
-  phone        String?    @unique
-  passwordHash String
-  role         Role       @default(CUSTOMER)
-  status       UserStatus @default(ACTIVE)
-  bookings     Booking[]
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  emailVerifiedAt DateTime?
+  authVersion     Int               @default(0)
+  authSessions    AuthSession[]
+  actionTokens    AuthActionToken[]
+  id              String            @id @default(uuid())
+  fullName        String
+  email           String            @unique
+  phone           String?           @unique
+  passwordHash    String
+  role            Role              @default(CUSTOMER)
+  status          UserStatus        @default(ACTIVE)
+  bookings        Booking[]
+  avatarId        String?
+  avatar          MediaAsset?       @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  employee        EmployeeProfile?
+  sessions        ServiceSession[]  @relation("SessionCustomer")
+  openedSessions  ServiceSession[]  @relation("SessionOpenedBy")
+  orders          FoodOrder[]       @relation("OrderCreatedBy")
+  payments        Payment[]         @relation("PaymentReceivedBy")
+  refunds         Refund[]          @relation("RefundApprovedBy")
+  reviews         Review[]
+  notifications   Notification[]
+  activityLogs    ActivityLog[]
+  aiHistory       AiHistory[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 }
 
 model Restaurant {
-  id          String            @id @default(uuid())
-  code        String            @unique @default("HOTPOT_HUB")
+  id          String              @id @default(uuid())
+  code        String              @unique @default("HOTPOT_HUB")
   name        String
   description String?
   address     String
@@ -95,68 +111,88 @@ model Restaurant {
   email       String?
   openTime    String
   closeTime   String
-  status      RestaurantStatus  @default(ACTIVE)
+  status      RestaurantStatus    @default(ACTIVE)
+  isDemo      Boolean             @default(true)
+  policies    String              @default("")
+  homepage    HomepageContent[]
   broths      HotpotBroth[]
   items       DippingItem[]
   potTypes    PotType[]
   tableTypes  TableType[]
+  areas       TableArea[]
   tables      RestaurantTable[]
   bookings    Booking[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  settings    RestaurantSettings?
+  packages    BuffetPackage[]
+  employees   EmployeeProfile[]
+  media       RestaurantImage[]
+  closures    RestaurantClosure[]
+  sessions    ServiceSession[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 }
 
 model HotpotBroth {
-  id            String         @id @default(uuid())
-  restaurantId  String
-  name          String
-  description   String?
-  price         Int
-  spicyLevel    Int            @default(0)
-  taste         String
-  isVegetarian  Boolean        @default(false)
-  allergens     String[]       @default([])
-  isAvailable   Boolean        @default(true)
-  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  bookingBroths BookingBroth[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id             String               @id @default(uuid())
+  restaurantId   String
+  name           String
+  description    String?
+  price          Int
+  spicyLevel     Int                  @default(0)
+  taste          String
+  isVegetarian   Boolean              @default(false)
+  allergens      String[]             @default([])
+  isAvailable    Boolean              @default(true)
+  restaurant     Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  bookingBroths  BookingBroth[]
+  imageId        String?
+  image          MediaAsset?          @relation("BrothImage", fields: [imageId], references: [id], onDelete: SetNull)
+  packageBroths  BuffetPackageBroth[]
+  foodOrderItems FoodOrderItem[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   @@unique([restaurantId, name])
   @@index([restaurantId, isAvailable])
 }
 
 model DippingItem {
-  id              String        @id @default(uuid())
-  restaurantId    String
-  name            String
-  description     String?
-  price           Int
-  category        FoodCategory
-  spicyLevel      Int           @default(0)
-  isVegetarian    Boolean       @default(false)
-  containsSeafood Boolean       @default(false)
-  allergens       String[]      @default([])
-  imageUrl        String?
-  isAvailable     Boolean       @default(true)
-  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  orderItems      BookingItem[]
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id                 String              @id @default(uuid())
+  restaurantId       String
+  name               String
+  description        String?
+  price              Int
+  category           FoodCategory
+  spicyLevel         Int                 @default(0)
+  isVegetarian       Boolean             @default(false)
+  containsSeafood    Boolean             @default(false)
+  minimumBuffetPrice Int                 @default(409000)
+  allergens          String[]            @default([])
+  imageUrl           String?
+  isAvailable        Boolean             @default(true)
+  restaurant         Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems         BookingItem[]
+  imageId            String?
+  image              MediaAsset?         @relation("FoodImage", fields: [imageId], references: [id], onDelete: SetNull)
+  packageItems       BuffetPackageItem[]
+  foodOrderItems     FoodOrderItem[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@unique([restaurantId, name])
   @@index([restaurantId, category, isAvailable])
 }
 
 model PotType {
-  id               String     @id @default(uuid())
+  id               String           @id @default(uuid())
   restaurantId     String
   name             String
   compartmentCount Int
-  surcharge        Int        @default(0)
-  isAvailable      Boolean    @default(true)
-  restaurant       Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  surcharge        Int              @default(0)
+  isAvailable      Boolean          @default(true)
+  restaurant       Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   bookings         Booking[]
+  sessions         ServiceSession[]
 
   @@unique([restaurantId, name])
 }
@@ -170,6 +206,7 @@ model TableType {
   stoveCount   Int               @default(1)
   hasHood      Boolean           @default(true)
   surcharge    Int               @default(0)
+  isActive     Boolean           @default(true)
   restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   tables       RestaurantTable[]
 
@@ -177,47 +214,89 @@ model TableType {
 }
 
 model RestaurantTable {
-  id           String      @id @default(uuid())
-  restaurantId String
-  tableTypeId  String
-  name         String
-  area         String
-  status       TableStatus @default(AVAILABLE)
-  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  tableType    TableType   @relation(fields: [tableTypeId], references: [id])
-  bookings     Booking[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id            String            @id @default(uuid())
+  restaurantId  String
+  tableTypeId   String
+  name          String
+  area          String
+  areaId        String?
+  zone          TableArea?        @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  isActive      Boolean           @default(true)
+  cleaningUntil DateTime?
+  status        TableStatus       @default(AVAILABLE)
+  restaurant    Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableType     TableType         @relation(fields: [tableTypeId], references: [id])
+  bookings      Booking[]
+  allocations   TableAllocation[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   @@unique([restaurantId, name])
   @@index([restaurantId, status])
+  @@index([areaId])
+}
+
+model TableArea {
+  id           String            @id @default(uuid())
+  restaurantId String
+  name         String
+  isActive     Boolean           @default(true)
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  tables       RestaurantTable[]
+
+  @@unique([restaurantId, name])
 }
 
 model Booking {
-  id            String           @id @default(uuid())
-  bookingCode   String           @unique
-  userId        String?
-  restaurantId  String
-  tableId       String?
-  potTypeId     String
-  customerName  String
-  customerPhone String
-  guestCount    Int
-  bookingAt     DateTime
-  note          String?
-  status        BookingStatus    @default(PENDING)
-  depositAmount Int              @default(0)
-  user          User?            @relation(fields: [userId], references: [id])
-  restaurant    Restaurant       @relation(fields: [restaurantId], references: [id])
-  table         RestaurantTable? @relation(fields: [tableId], references: [id])
-  potType       PotType          @relation(fields: [potTypeId], references: [id])
-  broths        BookingBroth[]
-  items         BookingItem[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  id                 String            @id @default(uuid())
+  requestKey         String?
+  requestHash        String?
+  packageSnapshot    Json?
+  bookingCode        String            @unique
+  userId             String?
+  restaurantId       String
+  tableId            String?
+  potTypeId          String?
+  customerName       String
+  customerPhone      String
+  guestCount         Int
+  bookingAt          DateTime
+  note               String?
+  status             BookingStatus     @default(PENDING)
+  depositAmount      Int               @default(0)
+  user               User?             @relation(fields: [userId], references: [id])
+  restaurant         Restaurant        @relation(fields: [restaurantId], references: [id])
+  table              RestaurantTable?  @relation(fields: [tableId], references: [id])
+  potType            PotType?          @relation(fields: [potTypeId], references: [id], onDelete: Restrict)
+  broths             BookingBroth[]
+  items              BookingItem[]
+  diningMode         DiningMode        @default(A_LA_CARTE)
+  buffetPackageId    String?
+  buffetPackage      BuffetPackage?    @relation(fields: [buffetPackageId], references: [id], onDelete: Restrict)
+  adultCount         Int?
+  childCount         Int?
+  freeChildCount     Int?
+  endsAt             DateTime
+  holdUntil          DateTime?
+  depositDueAt       DateTime?
+  preorderTotal      Int               @default(0)
+  policySnapshot     Json?
+  confirmedAt        DateTime?
+  cancelledAt        DateTime?
+  archivedAt         DateTime?
+  cancellationReason String?
+  session            ServiceSession?
+  allocations        TableAllocation[]
+  orders             FoodOrder[]
+  payments           Payment[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
+  @@unique([userId, requestKey])
   @@index([restaurantId, bookingAt, status])
   @@index([tableId, bookingAt])
+  @@index([status, depositDueAt])
+  @@index([userId, bookingAt])
 }
 
 model BookingBroth {
@@ -244,4 +323,592 @@ model BookingItem {
   item      DippingItem     @relation(fields: [itemId], references: [id])
 
   @@unique([bookingId, itemId])
+}
+
+enum DiningMode {
+  BUFFET
+  A_LA_CARTE
+}
+
+enum AuthTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+model AuthSession {
+  id          String    @id @default(uuid())
+  userId      String
+  authVersion Int
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model AuthActionToken {
+  id         String           @id @default(uuid())
+  userId     String
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime         @default(now())
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, consumedAt])
+  @@index([expiresAt])
+}
+
+model AuthRateBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+enum SessionStatus {
+  OPEN
+  CHECKOUT
+  CLOSED
+  CANCELLED
+}
+
+enum FoodOrderSource {
+  PREORDER
+  AT_TABLE
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum ChargeType {
+  A_LA_CARTE
+  BUFFET_INCLUDED
+  BUFFET_EXTRA
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum InvoiceLineType {
+  BUFFET
+  FOOD
+  SURCHARGE
+  ADJUSTMENT
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  VNPAY
+  MOMO
+}
+
+enum PaymentPurpose {
+  DEPOSIT
+  SETTLEMENT
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  REJECTED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+}
+
+enum AiHistoryType {
+  RECOMMENDATION
+  CHAT
+}
+
+/// Storage-neutral metadata; imageId on menu tables points here.
+/// Upload is not implemented. provider/externalId can hold Cloudinary public_id later.
+model MediaAsset {
+  id               String            @id @default(uuid())
+  provider         String
+  externalId       String
+  url              String?
+  mimeType         String?
+  byteSize         Int?
+  altText          String?
+  createdAt        DateTime          @default(now())
+  foodImages       DippingItem[]     @relation("FoodImage")
+  brothImages      HotpotBroth[]     @relation("BrothImage")
+  avatars          User[]            @relation("UserAvatar")
+  restaurantImages RestaurantImage[]
+  reviewImages     ReviewImage[]
+  homepage         HomepageContent[]
+
+  @@unique([provider, externalId])
+}
+
+model HomepageContent {
+  id           String      @id @default(uuid())
+  restaurantId String
+  kind         String
+  title        String
+  body         String
+  badge        String      @default("")
+  imageId      String?
+  position     Int         @default(0)
+  isPublished  Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  image        MediaAsset? @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@index([restaurantId, kind, isPublished, position])
+}
+
+model RestaurantImage {
+  id           String     @id @default(uuid())
+  restaurantId String
+  imageId      String
+  purpose      String     @default("GALLERY")
+  position     Int        @default(0)
+  isActive     Boolean    @default(true)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  image        MediaAsset @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@unique([restaurantId, imageId, purpose])
+  @@index([restaurantId, purpose, position])
+}
+
+/// Nullable business settings are intentionally undecided, never inferred from mock UI.
+model RestaurantSettings {
+  id                        String     @id @default(uuid())
+  restaurantId              String     @unique
+  version                   Int        @default(1)
+  timezone                  String     @default("Asia/Ho_Chi_Minh")
+  diningMinutes             Int        @default(120)
+  cleaningMinutes           Int        @default(15)
+  lateGraceMinutes          Int        @default(15)
+  extendedGraceMinutes      Int        @default(30)
+  diningStartsAtCheckIn     Boolean    @default(true)
+  sameBuffetPackagePerTable Boolean    @default(true)
+  minAdvanceMinutes         Int        @default(60)
+  maxAdvanceDays            Int        @default(30)
+  depositWindowMinutes      Int        @default(15)
+  preorderDepositPercent    Int        @default(30)
+  freeCancellationMinutes   Int        @default(30)
+  refundProcessingHours     Int        @default(24)
+  refundMinBusinessDays     Int        @default(3)
+  refundMaxBusinessDays     Int        @default(7)
+  pricesIncludeTax          Boolean    @default(true)
+  taxRateBps                Int?
+  manualDiscountLimitBps    Int?
+  noShowPolicy              Json?
+  reschedulePolicy          Json?
+  surchargePolicy           Json?
+  restaurant                Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  updatedAt                 DateTime   @updatedAt
+}
+
+model RestaurantClosure {
+  id           String     @id @default(uuid())
+  restaurantId String
+  startsAt     DateTime
+  endsAt       DateTime
+  reason       String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  @@index([restaurantId, startsAt, endsAt])
+}
+
+model EmployeeProfile {
+  id               String           @id @default(uuid())
+  userId           String           @unique
+  restaurantId     String
+  employeeCode     String           @unique
+  jobTitle         String?
+  hiredAt          DateTime?
+  leftAt           DateTime?
+  isActive         Boolean          @default(true)
+  assignedSessions ServiceSession[]
+  user             User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  restaurant       Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([restaurantId, isActive])
+}
+
+model BuffetPackage {
+  id                   String               @id @default(uuid())
+  restaurantId         String
+  code                 String
+  name                 String
+  price                Int
+  childPricePercent    Int                  @default(60)
+  freeBelowHeightCm    Int                  @default(100)
+  childThroughHeightCm Int                  @default(130)
+  includesDrinks       Boolean?
+  includesBroths       Boolean?
+  isAvailable          Boolean              @default(false)
+  restaurant           Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items                BuffetPackageItem[]
+  broths               BuffetPackageBroth[]
+  bookings             Booking[]
+  sessions             ServiceSession[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@unique([restaurantId, code])
+  @@index([restaurantId, isAvailable])
+}
+
+model BuffetPackageItem {
+  packageId String
+  itemId    String
+  package   BuffetPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  item      DippingItem   @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, itemId])
+  @@index([itemId])
+}
+
+model BuffetPackageBroth {
+  packageId String
+  brothId   String
+  package   BuffetPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  broth     HotpotBroth   @relation(fields: [brothId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, brothId])
+  @@index([brothId])
+}
+
+/// Booking and walk-in occupancy share this ledger.
+/// endsAt INCLUDES cleaning; releasedAt frees the slot, expiresAt alone does not.
+/// PostgreSQL exclusion constraint in migration enforces no overlap, including concurrency.
+model TableAllocation {
+  id         String          @id @default(uuid())
+  tableId    String
+  bookingId  String?
+  sessionId  String?
+  startsAt   DateTime
+  endsAt     DateTime
+  expiresAt  DateTime?
+  releasedAt DateTime?
+  table      RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Restrict)
+  booking    Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  session    ServiceSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  createdAt  DateTime        @default(now())
+
+  @@index([tableId, startsAt, endsAt])
+  @@index([bookingId])
+  @@index([sessionId])
+  @@index([releasedAt, expiresAt])
+}
+
+/// One buffet package per session (and therefore per occupied table).
+model ServiceSession {
+  id                 String            @id @default(uuid())
+  restaurantId       String
+  bookingId          String?           @unique
+  customerId         String?
+  openedById         String?
+  assignedEmployeeId String?
+  assignedEmployee   EmployeeProfile?  @relation(fields: [assignedEmployeeId], references: [id], onDelete: Restrict)
+  customerName       String
+  customerPhone      String?
+  guestCount         Int
+  adultCount         Int?
+  childCount         Int?
+  freeChildCount     Int?
+  diningMode         DiningMode
+  buffetPackageId    String?
+  potTypeId          String?
+  status             SessionStatus     @default(OPEN)
+  checkedInAt        DateTime          @default(now())
+  expectedEndAt      DateTime
+  closedAt           DateTime?
+  policySnapshot     Json?
+  packageSnapshot    Json?
+  note               String?
+  restaurant         Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  booking            Booking?          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer           User?             @relation("SessionCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  openedBy           User?             @relation("SessionOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  buffetPackage      BuffetPackage?    @relation(fields: [buffetPackageId], references: [id], onDelete: Restrict)
+  potType            PotType?          @relation(fields: [potTypeId], references: [id], onDelete: Restrict)
+  allocations        TableAllocation[]
+  orders             FoodOrder[]
+  invoice            Invoice?
+  review             Review?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([restaurantId, status, checkedInAt])
+  @@index([customerId, checkedInAt])
+  @@index([assignedEmployeeId])
+}
+
+model FoodOrder {
+  id                 String          @id @default(uuid())
+  orderCode          String          @unique
+  bookingId          String?
+  sessionId          String?
+  createdById        String?
+  source             FoodOrderSource
+  batchNumber        Int
+  status             OrderStatus     @default(PENDING)
+  note               String?
+  submittedAt        DateTime        @default(now())
+  acceptedAt         DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  booking            Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  session            ServiceSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  createdBy          User?           @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  items              FoodOrderItem[]
+  updatedAt          DateTime        @updatedAt
+
+  @@unique([bookingId, batchNumber])
+  @@unique([sessionId, batchNumber])
+  @@index([status, submittedAt])
+}
+
+model FoodOrderItem {
+  id                 String          @id @default(uuid())
+  orderId            String
+  itemId             String?
+  brothId            String?
+  nameSnapshot       String
+  quantity           Int
+  unitPrice          Int
+  chargeType         ChargeType      @default(A_LA_CARTE)
+  status             OrderItemStatus @default(PENDING)
+  compartment        Int?
+  note               String?
+  preparedAt         DateTime?
+  servedAt           DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  order              FoodOrder       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  item               DippingItem?    @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  broth              HotpotBroth?    @relation(fields: [brothId], references: [id], onDelete: Restrict)
+  invoiceLines       InvoiceLine[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([orderId, status])
+  @@index([status, createdAt])
+  @@index([itemId])
+  @@index([brothId])
+}
+
+model Invoice {
+  id                String         @id @default(uuid())
+  invoiceNumber     String         @unique
+  sessionId         String         @unique
+  status            InvoiceStatus  @default(DRAFT)
+  currency          String         @default("VND")
+  subtotal          Int            @default(0)
+  surchargeAmount   Int            @default(0)
+  discountAmount    Int            @default(0)
+  includedTaxAmount Int?
+  totalAmount       Int            @default(0)
+  discountReason    String?
+  policySnapshot    Json?
+  customerSnapshot  Json?
+  issuedAt          DateTime?
+  paidAt            DateTime?
+  voidedAt          DateTime?
+  voidReason        String?
+  session           ServiceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  lines             InvoiceLine[]
+  payments          Payment[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([status, issuedAt])
+}
+
+model InvoiceLine {
+  id          String          @id @default(uuid())
+  invoiceId   String
+  orderItemId String?
+  type        InvoiceLineType
+  description String
+  quantity    Int
+  unitPrice   Int
+  lineTotal   Int
+  snapshot    Json?
+  invoice     Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  orderItem   FoodOrderItem?  @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([orderItemId])
+}
+
+/// A deposit can later attach to an invoice WITHOUT creating a second payment.
+model Payment {
+  id                String         @id @default(uuid())
+  bookingId         String?
+  invoiceId         String?
+  receivedById      String?
+  purpose           PaymentPurpose
+  method            PaymentMethod
+  status            PaymentStatus  @default(PENDING)
+  amount            Int
+  currency          String         @default("VND")
+  idempotencyKey    String         @unique
+  providerReference String?
+  providerPayload   Json?
+  paidAt            DateTime?
+  expiresAt         DateTime?
+  booking           Booking?       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  invoice           Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  receivedBy        User?          @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  refunds           Refund[]
+  events            PaymentEvent[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([method, providerReference])
+  @@index([bookingId, status])
+  @@index([invoiceId, status])
+  @@index([status, createdAt])
+}
+
+model PaymentEvent {
+  id               String    @id @default(uuid())
+  paymentId        String
+  providerEventKey String    @unique
+  payload          Json
+  verifiedAt       DateTime?
+  processedAt      DateTime?
+  error            String?
+  payment          Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdAt        DateTime  @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+model Refund {
+  id                String       @id @default(uuid())
+  paymentId         String
+  approvedById      String?
+  amount            Int
+  reason            String
+  status            RefundStatus @default(REQUESTED)
+  idempotencyKey    String       @unique
+  providerReference String?      @unique
+  requestedAt       DateTime     @default(now())
+  approvedAt        DateTime?
+  completedAt       DateTime?
+  payment           Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  approvedBy        User?        @relation("RefundApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  updatedAt         DateTime     @updatedAt
+
+  @@index([paymentId, status])
+  @@index([status, requestedAt])
+}
+
+model Review {
+  id        String         @id @default(uuid())
+  sessionId String         @unique
+  userId    String
+  rating    Int
+  comment   String?
+  status    ReviewStatus   @default(PENDING)
+  reply     String?
+  repliedAt DateTime?
+  session   ServiceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  images    ReviewImage[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model ReviewImage {
+  reviewId String
+  imageId  String
+  review   Review     @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  image    MediaAsset @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@id([reviewId, imageId])
+}
+
+model Notification {
+  id               String    @id @default(uuid())
+  userId           String
+  type             String
+  title            String
+  content          String
+  data             Json?
+  deduplicationKey String?   @unique
+  readAt           DateTime?
+  sentAt           DateTime?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  reason     String?
+  requestId  String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model AiHistory {
+  id             String        @id @default(uuid())
+  userId         String
+  type           AiHistoryType
+  conversationId String?
+  provider       String?
+  model          String?
+  input          Json
+  output         Json?
+  status         String        @default("PENDING")
+  error          String?
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([conversationId, createdAt])
 }

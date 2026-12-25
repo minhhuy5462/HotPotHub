@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styles from "../home.module.css";
+import { API_URL, AuthUser, getAccessToken, clearAuthSession, logout } from "../lib/auth-client";
 
 type MenuName = "offers" | "menu" | "experience";
 
@@ -35,7 +36,7 @@ const megaMenus: Record<
           },
           {
             label: "Đi nhóm",
-            detail: "Ưu đãi bàn từ 4 khách",
+            detail: "Xem chương trình đã công bố",
             href: "#offers",
           },
         ],
@@ -45,12 +46,12 @@ const megaMenus: Record<
         links: [
           {
             label: "Khung giờ vàng",
-            detail: "Trước 17:00 ngày thường",
+            detail: "Điều kiện theo từng chương trình",
             href: "#offers",
           },
           {
             label: "Sinh nhật",
-            detail: "Quà tặng trong tháng sinh",
+            detail: "Liên hệ để biết chương trình hiện có",
             href: "#offers",
           },
         ],
@@ -141,28 +142,7 @@ const megaMenus: Record<
   },
 };
 
-const slides = [
-  {
-    image: "/images/hotpothub-hero-hotpot.png",
-    imageAlt: "Nồi lẩu hai ngăn với thịt bò, rau và nấm",
-    kicker: "Tinh hoa lẩu Đài Loan",
-    title: "Buffet nóng hổi, lựa chọn theo cách bạn thích",
-    description:
-      "Tự chọn nước lẩu, phối đồ nhúng và lưu combo yêu thích trước khi đến.",
-    price: "Từ 409K / người",
-    align: "left",
-  },
-  {
-    image: "/images/hotpothub-hero-beef.png",
-    imageAlt: "Các phần thịt bò tươi thái lát cạnh nồi lẩu",
-    kicker: "Ưu đãi nhóm 4 khách",
-    title: "Bò tươi thả ga, cuộc vui thêm dài",
-    description:
-      "Đặt bàn trực tuyến để nhận ưu đãi theo khung giờ và chuẩn bị món trước.",
-    price: "Giảm đến 20%",
-    align: "right",
-  },
-] as const;
+export type HeroSlide = { image: string; imageAlt: string; kicker: string; title: string; description: string; price: string; align: string };
 
 function ChevronDown() {
   return (
@@ -193,7 +173,42 @@ function MenuIcon() {
   );
 }
 
-export function PublicHeader() {
+export function PublicHeader({ onUserChange, review = false }: {
+  onUserChange?: (user: AuthUser | null) => void;
+  review?: boolean;
+}) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionState, setSessionState] = useState('checking');
+  const [authError, setAuthError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    let sequence = 0;
+    let previousToken: string | null = null;
+    async function check() {
+      const current = ++sequence;
+      const token = getAccessToken();
+      function publish(profile: AuthUser | null, state: string) {
+        if (cancelled || current !== sequence) return;
+        setUser(profile);
+        onUserChange?.(profile);
+        setSessionState(state);
+      }
+      if (!token) { previousToken = null; publish(null, 'guest'); return; }
+      if (previousToken && previousToken !== token) publish(null, 'checking');
+      previousToken = token;
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+        if (cancelled || current !== sequence || token !== getAccessToken()) return;
+        if (response.status === 401) { clearAuthSession(); publish(null, 'guest'); return; }
+        if (!response.ok) throw new Error();
+        const result: AuthUser = await response.json();
+        if (token === getAccessToken()) publish(result, 'ready');
+      } catch { publish(null, 'error'); }
+    }
+    void check(); const interval = window.setInterval(() => void check(), 30000);
+    window.addEventListener('focus', check); window.addEventListener('storage', check);
+    return () => { cancelled = true; window.clearInterval(interval); window.removeEventListener('focus', check); window.removeEventListener('storage', check); };
+  }, [onUserChange, review]);
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -232,8 +247,12 @@ export function PublicHeader() {
           <span>🇻🇳 Tiếng Việt</span>
           <nav aria-label="Liên kết tiện ích">
             <a href="#footer">Trợ giúp</a>
-            <Link href="/login">Đăng nhập</Link>
-            <a href="#experience">⌖ Vị trí nhà hàng</a>
+            {user && <Link href="/account">{user.fullName}</Link>}
+            {sessionState === 'error' && <span>Không thể kiểm tra tài khoản</span>}
+            {user && <Link href="/booking/history">Đặt bàn của tôi</Link>}
+            <Link href="/#contact">⌖ Vị trí nhà hàng</Link>
+            {user && user.role !== 'CUSTOMER' && <Link href="/dashboard">Dashboard</Link>}
+            {user && <button type="button" onClick={() => void logout().catch(() => setAuthError('Không thể đăng xuất. Hãy thử lại.'))}>Đăng xuất</button>}
           </nav>
         </div>
       </div>
@@ -274,21 +293,19 @@ export function PublicHeader() {
                 <ChevronDown />
               </button>
             ))}
-            <Link className={styles.bookingNavLink} href="/login?next=/booking">
+            {user && <Link className={styles.bookingNavLink} href="/booking">
               Đặt bàn
-            </Link>
-            <Link className={styles.mobileLoginLink} href="/login">
-              Đăng nhập
-            </Link>
+            </Link>}
+            {user && <Link className={styles.mobileLoginLink} href="/account">Tài khoản</Link>}
           </nav>
 
           <div className={styles.headerActions}>
-            <Link className={styles.headerLogin} href="/login">
-              Đăng nhập
-            </Link>
-            <Link className={styles.headerCta} href="/login?next=/booking">
-              Đặt bàn
-            </Link>
+            {user && <Link className={styles.headerLogin} href="/account">Tài khoản</Link>}
+            {user ? (
+              <Link className={styles.headerCta} href="/booking">Đặt bàn</Link>
+            ) : (
+              <Link className={styles.headerCta} href="/login">Đăng nhập</Link>
+            )}
             <button
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
@@ -319,7 +336,7 @@ export function PublicHeader() {
                   <h3>{column.title}</h3>
                   {column.links.map((link) => (
                     <a
-                      href={link.href}
+                      href={link.href === '#menu' ? '/menu' : link.href.startsWith('#') ? '/' + link.href : link.href}
                       key={link.label}
                       onClick={() => {
                         setOpenMenu(null);
@@ -349,28 +366,32 @@ export function PublicHeader() {
           </div>
         </div>
       ) : null}
+      {authError && <p role="alert">{authError}</p>}
     </header>
   );
 }
 
-export function HeroCarousel() {
+export function HeroCarousel({ slides, signedIn }: { slides: HeroSlide[]; signedIn: boolean }) {
   const [activeSlide, setActiveSlide] = useState(0);
-  const slide = slides[activeSlide];
+  const activeIndex = slides.length ? activeSlide % slides.length : 0;
+  const slide = slides[activeIndex];
+  if (!slide) return null;
 
   return (
     <section className={styles.hero} aria-label="Ưu đãi nổi bật">
       {slides.map((item, index) => (
         <div
-          aria-hidden={index !== activeSlide}
-          className={`${styles.heroSlide} ${index === activeSlide ? styles.heroSlideActive : ""}`}
-          key={item.image}
+          aria-hidden={index !== activeIndex}
+          className={`${styles.heroSlide} ${index === activeIndex ? styles.heroSlideActive : ""}`}
+          key={item.image + index}
         >
           <Image
-            alt={index === activeSlide ? item.imageAlt : ""}
+            alt={index === activeIndex ? item.imageAlt : ""}
             fill
             priority={index === 0}
             sizes="100vw"
             src={item.image}
+            unoptimized
           />
         </div>
       ))}
@@ -386,13 +407,13 @@ export function HeroCarousel() {
         <div className={styles.buttonRow}>
           <Link
             className={styles.heroPrimaryButton}
-            href="/login?next=/booking"
+            href={signedIn ? "/booking" : "/login?next=/booking"}
           >
-            Đặt bàn ngay
+            {signedIn ? "Đặt bàn ngay" : "Đăng nhập"}
           </Link>
-          <a className={styles.heroSecondaryButton} href="#menu">
+          <Link className={styles.heroSecondaryButton} href="/menu">
             Xem thực đơn
-          </a>
+          </Link>
         </div>
       </div>
       <button
@@ -421,8 +442,8 @@ export function HeroCarousel() {
         {slides.map((item, index) => (
           <button
             aria-label={`Hiển thị banner ${index + 1}`}
-            aria-pressed={index === activeSlide}
-            key={item.image}
+            aria-pressed={index === activeIndex}
+            key={item.image + index}
             onClick={() => setActiveSlide(index)}
             type="button"
           />

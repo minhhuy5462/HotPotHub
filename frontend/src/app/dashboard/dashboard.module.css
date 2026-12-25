@@ -8,7 +8,7 @@
   --dash-red-dark: #861311;
   display: grid;
   min-height: 100svh;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: clamp(190px, 14vw, 248px) minmax(0, 1fr);
   background: var(--dash-bg);
   color: var(--dash-ink);
   font-family: Tahoma, Arial, sans-serif;
@@ -77,8 +77,9 @@
   top: 0;
   display: flex;
   height: 100svh;
+  overflow-y:auto;
   flex-direction: column;
-  padding: 24px 18px;
+  padding: 20px 12px;
   background: #201613;
   color: #fff;
 }
@@ -315,7 +316,7 @@
 }
 
 .content {
-  padding: clamp(20px, 3vw, 38px);
+  padding: clamp(16px, 1.8vw, 34px);
 }
 
 .panelStack {
@@ -1448,6 +1449,68 @@
   grid-template-columns: auto 1fr auto auto;
 }
 
+.invoiceList {
+  grid-template-columns: minmax(0, 1fr);
+}
+.receipt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--dash-border);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+.receipt > p {
+  flex: 1 1 280px;
+  overflow-wrap: anywhere;
+}
+.receipt > button {
+  background: #fff;
+  border: 1px solid var(--dash-red);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--dash-red);
+  font-weight: 700;
+  cursor: pointer;
+}
+.receipt > button:is(:hover, [aria-expanded="true"]) {
+  background: var(--dash-red);
+  color: white;
+}
+.receiptBody {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: auto;
+  background: #faf7f5;
+  padding: 16px;
+  border-radius: 12px;
+}
+.receiptBody table {
+  margin-block: 12px;
+  width: 100%;
+  min-width: 390px;
+}
+.receiptBody :is(td, th) {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--dash-border);
+}
+.receiptBody :is(td, th):first-child {
+  text-align: left;
+}
+.receiptBody dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin-block: 12px;
+}
+.receiptBody dd {
+  text-align: right;
+  font-weight: bold;
+}
+
 .invoiceList > button > span:last-child {
   color: var(--dash-red);
   font-size: 0.62rem;
@@ -1494,6 +1557,50 @@
 .adminForm input:focus {
   border-color: var(--dash-red);
   box-shadow: 0 0 0 3px rgba(183, 29, 28, 0.09);
+}
+
+.rolePicker {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.rolePicker legend {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.rolePicker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.rolePicker label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rolePicker input {
+  min-height: auto;
+  accent-color: var(--dash-red);
+}
+.rolePicker label:has(:checked) {
+  color: var(--dash-red);
+  background: #fff5f4;
+  border-color: currentColor;
+}
+.rolePicker label:focus-within {
+  outline: 2px solid var(--dash-red);
+  outline-offset: 2px;
+}
+.rolePicker .adminIntro {
+  margin-bottom: 0;
 }
 
 .passwordHint {

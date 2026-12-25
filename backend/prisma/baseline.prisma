@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  OWNER
+  STAFF
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum RestaurantStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum StoveType {
+  NONE
+  ELECTRIC
+  INDUCTION
+  GAS
+}
+
+enum TableStatus {
+  AVAILABLE
+  RESERVED
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum FoodCategory {
+  MEAT
+  SEAFOOD
+  VEGETABLE
+  MUSHROOM
+  TOFU
+  NOODLE
+  DRINK
+  DESSERT
+  SAUCE
+  OTHER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  REJECTED
+  NO_SHOW
+}
+
+enum OrderItemStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(uuid())
+  fullName     String
+  email        String     @unique
+  phone        String?    @unique
+  passwordHash String
+  role         Role       @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+  bookings     Booking[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Restaurant {
+  id          String            @id @default(uuid())
+  code        String            @unique @default("HOTPOT_HUB")
+  name        String
+  description String?
+  address     String
+  phone       String?
+  email       String?
+  openTime    String
+  closeTime   String
+  status      RestaurantStatus  @default(ACTIVE)
+  broths      HotpotBroth[]
+  items       DippingItem[]
+  potTypes    PotType[]
+  tableTypes  TableType[]
+  tables      RestaurantTable[]
+  bookings    Booking[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model HotpotBroth {
+  id            String         @id @default(uuid())
+  restaurantId  String
+  name          String
+  description   String?
+  price         Int
+  spicyLevel    Int            @default(0)
+  taste         String
+  isVegetarian  Boolean        @default(false)
+  allergens     String[]       @default([])
+  isAvailable   Boolean        @default(true)
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  bookingBroths BookingBroth[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, isAvailable])
+}
+
+model DippingItem {
+  id              String        @id @default(uuid())
+  restaurantId    String
+  name            String
+  description     String?
+  price           Int
+  category        FoodCategory
+  spicyLevel      Int           @default(0)
+  isVegetarian    Boolean       @default(false)
+  containsSeafood Boolean       @default(false)
+  allergens       String[]      @default([])
+  imageUrl        String?
+  isAvailable     Boolean       @default(true)
+  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems      BookingItem[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, category, isAvailable])
+}
+
+model PotType {
+  id               String     @id @default(uuid())
+  restaurantId     String
+  name             String
+  compartmentCount Int
+  surcharge        Int        @default(0)
+  isAvailable      Boolean    @default(true)
+  restaurant       Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  bookings         Booking[]
+
+  @@unique([restaurantId, name])
+}
+
+model TableType {
+  id           String            @id @default(uuid())
+  restaurantId String
+  name         String
+  capacity     Int
+  stoveType    StoveType
+  stoveCount   Int               @default(1)
+  hasHood      Boolean           @default(true)
+  surcharge    Int               @default(0)
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tables       RestaurantTable[]
+
+  @@unique([restaurantId, name])
+}
+
+model RestaurantTable {
+  id           String      @id @default(uuid())
+  restaurantId String
+  tableTypeId  String
+  name         String
+  area         String
+  status       TableStatus @default(AVAILABLE)
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableType    TableType   @relation(fields: [tableTypeId], references: [id])
+  bookings     Booking[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, status])
+}
+
+model Booking {
+  id            String           @id @default(uuid())
+  bookingCode   String           @unique
+  userId        String?
+  restaurantId  String
+  tableId       String?
+  potTypeId     String
+  customerName  String
+  customerPhone String
+  guestCount    Int
+  bookingAt     DateTime
+  note          String?
+  status        BookingStatus    @default(PENDING)
+  depositAmount Int              @default(0)
+  user          User?            @relation(fields: [userId], references: [id])
+  restaurant    Restaurant       @relation(fields: [restaurantId], references: [id])
+  table         RestaurantTable? @relation(fields: [tableId], references: [id])
+  potType       PotType          @relation(fields: [potTypeId], references: [id])
+  broths        BookingBroth[]
+  items         BookingItem[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([restaurantId, bookingAt, status])
+  @@index([tableId, bookingAt])
+}
+
+model BookingBroth {
+  id          String      @id @default(uuid())
+  bookingId   String
+  brothId     String
+  compartment Int
+  price       Int
+  booking     Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  broth       HotpotBroth @relation(fields: [brothId], references: [id])
+
+  @@unique([bookingId, compartment])
+}
+
+model BookingItem {
+  id        String          @id @default(uuid())
+  bookingId String
+  itemId    String
+  quantity  Int
+  unitPrice Int
+  note      String?
+  status    OrderItemStatus @default(PENDING)
+  booking   Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  item      DippingItem     @relation(fields: [itemId], references: [id])
+
+  @@unique([bookingId, itemId])
+}

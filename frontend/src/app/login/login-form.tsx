@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { needsEmailVerification } from "../lib/auth-client";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { MailIcon } from "../components/field-icons";
@@ -12,11 +14,12 @@ type Errors = { email?: string; password?: string; form?: string };
 type UserRole = "CUSTOMER" | "OWNER" | "STAFF" | "ADMIN";
 type LoginResult = {
   accessToken?: string;
-  user?: { role: UserRole; email: string; fullName: string };
+  user?: { role: UserRole; email: string; fullName: string; emailVerifiedAt: string | null; emailVerificationRequired?: boolean };
   message?: string | string[];
 };
 
 export function LoginForm() {
+  const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState("");
@@ -46,14 +49,13 @@ export function LoginForm() {
       selectedStorage.setItem("hotpothub_user", JSON.stringify(result.user));
       setSuccess("Đăng nhập thành công. Chào mừng bạn trở lại HotpotHub!"); form.reset();
       const next = new URLSearchParams(window.location.search).get("next");
-      const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : null;
+      const safeNext = next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && new URL(next, window.location.origin).origin === window.location.origin ? next : null;
       const isManagementRole = ["ADMIN", "OWNER", "STAFF"].includes(result.user.role);
       const destination = isManagementRole
         ? safeNext?.startsWith("/dashboard") ? safeNext : "/dashboard"
         : safeNext && !safeNext.startsWith("/dashboard") ? safeNext : "/";
-      window.location.assign(destination);
-    } catch (error) { setErrors({ form: error instanceof Error ? error.message : "Không thể kết nối máy chủ. Hãy thử lại." }); }
-    finally { setPending(false); }
+      router.replace(needsEmailVerification(result.user) ? "/account" : destination);
+    } catch (error) { setPending(false); setErrors({ form: error instanceof Error ? error.message : "Không thể kết nối máy chủ. Hãy thử lại." }); }
   }
 
   return (
@@ -67,6 +69,8 @@ export function LoginForm() {
         <button className="primary-button" type="submit" disabled={pending}>{pending ? <><span className="spinner" aria-hidden="true"/>Đang Đăng Nhập…</> : "Đăng Nhập"}</button>
       </form>
       <p className="form-switch">Chưa có tài khoản? <Link href="/register">Tạo tài khoản</Link></p>
+      <p className="form-switch"><Link href="/forgot-password">Quên mật khẩu?</Link></p>
+      <p className="form-switch"><Link href="/account">Quản lý tài khoản và phiên đăng nhập</Link></p>
     </div>
   );
 }

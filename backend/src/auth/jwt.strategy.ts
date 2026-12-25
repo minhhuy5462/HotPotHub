@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedUser } from './interfaces/authenticated-user.interface';
+import {
+  AuthenticatedUser,
+  publicProfile,
+  publicUserSelect,
+} from './interfaces/authenticated-user.interface';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 
 @Injectable()
@@ -18,18 +22,48 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
+      algorithms: ['HS256'],
       secretOrKey: secret,
     });
   }
 
   async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      select: { id: true, email: true, role: true, status: true },
+    if (
+      typeof payload.sid !== 'string' ||
+      typeof payload.sub !== 'string' ||
+      !payload.sid ||
+      !payload.sub ||
+      payload.sid.length > 128 ||
+      payload.sub.length > 128
+    )
+      throw new UnauthorizedException('Vui lòng đăng nhập lại.');
+    const session = await this.prisma.authSession.findUnique({
+      where: { id: payload.sid },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        revokedAt: true,
+        authVersion: true,
+        user: { select: { ...publicUserSelect, authVersion: true } },
+      },
     });
-    if (!user || user.status !== 'ACTIVE') {
+    if (
+      !session ||
+      session.userId !== payload.sub ||
+      session.revokedAt ||
+      session.expiresAt <= new Date() ||
+      session.authVersion !== session.user.authVersion
+    )
+      throw new UnauthorizedException('Phiên đã hết hạn hoặc bị thu hồi.');
+    const user = publicProfile(session.user);
+    if (user.status !== 'ACTIVE') {
       throw new UnauthorizedException('Tài khoản không còn hoạt động');
     }
-    return { id: user.id, email: user.email, role: user.role };
+    return {
+      ...user,
+      sessionId: session.id,
+      expiresAt: session.expiresAt,
+    };
   }
 }

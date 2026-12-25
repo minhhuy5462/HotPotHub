@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { MailIcon, PhoneIcon, UserIcon } from "../components/field-icons";
 import { PasswordField } from "../components/password-field";
+import { clearAuthSession, needsEmailVerification, type AuthUser } from "../lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 type Errors = Partial<Record<"fullName" | "email" | "phone" | "password" | "confirmPassword" | "terms" | "form", string>>;
@@ -27,9 +28,10 @@ export function RegisterForm() {
     setPending(true); setErrors({}); setSuccess("");
     try {
       const response = await fetch(`${API_URL}/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName, email, phone: phone || undefined, password }) });
-      const result = await response.json() as { accessToken?: string; message?: string | string[] };
+      const result = await response.json() as { accessToken?: string; user: AuthUser; message?: string | string[] };
       if (!response.ok || !result.accessToken) throw new Error(Array.isArray(result.message) ? result.message[0] : result.message || "Không thể tạo tài khoản. Hãy thử lại.");
-      sessionStorage.setItem("hotpothub_access_token", result.accessToken); setSuccess("Tạo tài khoản thành công. Bạn đã có thể đặt bàn tại HotpotHub!"); form.reset();
+      clearAuthSession();
+      sessionStorage.setItem("hotpothub_access_token", result.accessToken); setSuccess(needsEmailVerification(result.user) ? "Tạo tài khoản thành công. Vui lòng mở email xác thực trước khi đặt bàn." : "Tạo tài khoản thành công. Bạn có thể đặt bàn ngay."); form.reset();
     } catch (error) { setErrors({ form: error instanceof Error ? error.message : "Không thể kết nối máy chủ. Hãy thử lại." }); }
     finally { setPending(false); }
   }
@@ -51,6 +53,7 @@ export function RegisterForm() {
         <button className="primary-button" type="submit" disabled={pending}>{pending ? <><span className="spinner" aria-hidden="true"/>Đang Tạo Tài Khoản…</> : "Tạo Tài Khoản"}</button>
       </form>
       <p className="form-switch">Đã có tài khoản? <Link href="/login">Đăng nhập ngay</Link></p>
+      {success && <p className="form-switch"><Link href="/account">Mở tài khoản →</Link></p>}
     </div>
   );
 }

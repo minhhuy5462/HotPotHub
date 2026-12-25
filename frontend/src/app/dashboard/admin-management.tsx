@@ -9,12 +9,19 @@ import {
 } from "../lib/auth-client";
 import styles from "./dashboard.module.css";
 
+const roles = {
+  STAFF: "Nhân viên — Quản lý đặt bàn, phục vụ, thu tiền và đóng bàn.",
+  OWNER: "Chủ nhà hàng — Quản lý vận hành, giá món và xem doanh thu.",
+  ADMIN: "Quản trị viên — Có quyền của chủ nhà hàng và tạo tài khoản nội bộ.",
+};
+type InternalRole = keyof typeof roles;
+
 type AdminUser = {
   id: string;
   fullName: string;
   email: string;
   phone?: string | null;
-  role: "ADMIN";
+  role: InternalRole;
   status: "ACTIVE" | "INACTIVE" | "BLOCKED";
   createdAt: string;
 };
@@ -30,6 +37,7 @@ function getMessage(result: ApiError, fallback: string) {
 }
 
 export function AdminManagement() {
+  const [role, setRole] = useState<InternalRole>("STAFF");
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -141,6 +149,7 @@ export function AdminManagement() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          role,
           fullName: String(data.get("fullName") ?? "").trim(),
           email: String(data.get("email") ?? "").trim().toLowerCase(),
           phone: String(data.get("phone") ?? "").trim() || undefined,
@@ -157,12 +166,13 @@ export function AdminManagement() {
       }
       if (!response.ok || !("user" in result) || !result.user) {
         throw new Error(
-          getMessage(result as ApiError, "Không thể tạo tài khoản admin."),
+          getMessage(result as ApiError, "Không thể tạo tài khoản."),
         );
       }
       setAdmins((current) => [result.user!, ...current]);
-      setSuccess(`Đã tạo tài khoản admin ${result.user.email}.`);
+      setSuccess(`Đã tạo tài khoản ${result.user.role} cho ${result.user.email}.`);
       form.reset();
+      setRole("STAFF");
     } catch (createError) {
       setError(
         createError instanceof Error
@@ -180,14 +190,28 @@ export function AdminManagement() {
         <div className={styles.surfaceHeader}>
           <div>
             <span className={styles.sectionKicker}>Chỉ dành cho ADMIN</span>
-            <h2>Tạo quản trị viên</h2>
+            <h2>Tạo tài khoản nội bộ</h2>
           </div>
         </div>
-        <p className={styles.adminIntro}>
-          Tài khoản mới có toàn quyền quản trị. Không chia sẻ mật khẩu qua kênh
-          công khai và nên yêu cầu người dùng đổi mật khẩu sau lần đăng nhập đầu.
-        </p>
         <form className={styles.adminForm} onSubmit={handleCreateAdmin}>
+          <fieldset className={styles.rolePicker} disabled={submitting}>
+            <legend>Phân quyền</legend>
+            <div>
+              {(Object.keys(roles) as InternalRole[]).map((value) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="role"
+                    value={value}
+                    checked={role === value}
+                    onChange={() => setRole(value)}
+                  />
+                  {value}
+                </label>
+              ))}
+            </div>
+            <p className={styles.adminIntro} aria-live="polite">{roles[role]}</p>
+          </fieldset>
           <label>
             <span>Họ và tên</span>
             <input
@@ -254,7 +278,7 @@ export function AdminManagement() {
             disabled={submitting}
             type="submit"
           >
-            {submitting ? "Đang tạo…" : "Tạo tài khoản admin"}
+            {submitting ? "Đang tạo…" : `Tạo tài khoản ${role}`}
           </button>
         </form>
       </section>
@@ -263,7 +287,7 @@ export function AdminManagement() {
         <div className={styles.surfaceHeader}>
           <div>
             <span className={styles.sectionKicker}>Tài khoản hệ thống</span>
-            <h2>Danh sách quản trị viên</h2>
+            <h2>Danh sách tài khoản nội bộ</h2>
           </div>
           <button
             className={styles.textButton}
@@ -294,7 +318,7 @@ export function AdminManagement() {
                     .toUpperCase()}
                 </span>
                 <div>
-                  <strong>{admin.fullName}</strong>
+                  <strong>{admin.fullName} · {admin.role}</strong>
                   <small>{admin.email}</small>
                   <small>{admin.phone || "Chưa có số điện thoại"}</small>
                 </div>
@@ -309,7 +333,7 @@ export function AdminManagement() {
             ))}
           </div>
         ) : (
-          <p className={styles.adminEmpty}>Chưa có tài khoản admin.</p>
+          <p className={styles.adminEmpty}>Chưa có tài khoản nội bộ.</p>
         )}
       </section>
     </div>

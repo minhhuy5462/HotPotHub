@@ -1,0 +1,36 @@
+.demo { padding: 14px 24px; text-align: center; background: #fff2cc; color: #6b4500; font-weight: 600; }
+.welcome { position: relative; min-height: 520px; color: white; display: flex; align-items: center; }
+.welcome > img { object-fit: cover; }
+.welcome > div { position: relative; z-index: 1; padding: 60px max(32px, 7vw); width: min(800px, 100%); background: linear-gradient(90deg,#000b,transparent); }
+.welcome h1 { font-size: clamp(40px,6vw,80px); margin: 12px 0; }
+.welcome p { line-height: 1.7; margin-bottom: 24px; }
+.welcome a { color: white; text-decoration: underline; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 24px; }
+.cards article { border: 1px solid #e8dcd5; border-radius: 12px; padding: 20px; overflow: hidden; }
+.cards img { width: 100%; height: 220px; object-fit: cover; border-radius: 8px; }
+.cards h3 { margin: 14px 0; }
+.cards a, .contact a { color: #a52220; text-decoration: underline; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.contact { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.contact p, .contact h3 { margin: 14px 0; }
+.contact button, .manager button { border: 1px solid #b52b27; color: #9b211c; border-radius: 8px; padding: 10px 16px; cursor: pointer; background: #fff; }
+.notice { background: #fff2cc; padding: 12px; border-radius: 8px; }
+.map { width: 100%; height: 320px; border: 0; }
+.manager { max-width: 1150px; margin: 0 auto; padding: 32px 20px 80px; color: #332721; font-family: Tahoma, sans-serif; }
+.manager nav { display: flex; gap: 24px; margin-bottom: 28px; }
+.manager section { border: 1px solid #e4d9d4; border-radius: 12px; padding: 24px; margin-top: 24px; background: white; }
+.manager h1 { font-size: 32px; }
+.manager h2 { font-size: 23px; margin-bottom: 16px; }
+.manager form { display: grid; gap: 16px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.manager label { display: grid; gap: 7px; }
+.manager input:not([type=checkbox]), .manager textarea, .manager select { border: 1px solid #b8aaa2; padding: 11px; border-radius: 7px; width: 100%; }
+.manager textarea { min-height: 110px; }
+.manager input[type=checkbox] { width: 18px; height: 18px; }
+.manager button:disabled { opacity: .5; cursor: wait; }
+.manager ul { padding-left: 22px; }
+.manager li { margin-bottom: 12px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.error { padding: 12px; color: #a21c19; background: #fff1ee; }
+.success { padding: 12px; color: #175a35; background: #edf9f1; }
+@media(max-width:700px) { .contact,.fields { grid-template-columns: 1fr; } .welcome { min-height: 420px; } }

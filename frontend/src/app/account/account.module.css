@@ -1,0 +1,9 @@
+.account { display: grid; gap: 20px; }
+.links { display: flex; gap: 16px; flex-wrap: wrap; }
+.links a { color: #a72723; text-decoration: underline; }
+.account button { cursor: pointer; }
+.account button:disabled { cursor: wait; opacity: .6; }
+.links button, .sessions button { border: 1px solid #ccc; border-radius: 8px; padding: 10px 14px; background: #fff; }
+.sessions { list-style: none; padding: 0; margin-top: 16px; }
+.sessions li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid #eee; }
+.sessions small { display: block; color: #666; margin-top: 5px; }

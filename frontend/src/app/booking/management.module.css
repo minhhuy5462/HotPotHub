@@ -1,0 +1,221 @@
+.page.page {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font:
+    13px/1.5 Tahoma,
+    Arial,
+    sans-serif;
+  color: #261d19;
+  max-width: 1540px;
+}
+.page.embedded {
+  padding: 0;
+  max-width: none;
+}
+.surface {
+  border: 1px solid #e9e2de;
+  background: #fff;
+  box-shadow: 0 7px 28px #351f1406;
+  padding: clamp(14px, 1.7vw, 30px);
+  border-radius: 15px;
+}
+.header,
+.header > div:last-child,
+.actions,
+.dialog header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.header,
+.dialog header {
+  justify-content: space-between;
+}
+.header,
+.header > div:last-child {
+  flex-wrap: wrap;
+}
+.header {
+  margin-bottom: 20px;
+}
+.header small {
+  color: #b41e1e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.page h2 {
+  font-size: 20px;
+  font-weight: 500;
+  margin: 4px 0;
+}
+.page .surface button,
+.page .surface select,
+.page .create {
+  border: 1px solid #e5ded9;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.page .create {
+  color: white;
+  background: #b71d1c;
+  border-color: #b71d1c;
+  font-weight: bold;
+}
+.scroll {
+  overflow-x: auto;
+}
+.surface table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.surface th,
+.surface td {
+  border-bottom: 1px solid #eee8e5;
+  padding: 17px 9px;
+}
+.surface th {
+  padding-block: 12px;
+  color: #776d68;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+}
+.surface td:first-child {
+  width: 29%;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+.surface td small {
+  display: block;
+  font-size: 11px;
+  color: #776d68;
+  margin-top: 4px;
+}
+.surface tbody tr:hover {
+  background: #fdfaf8;
+}
+.status {
+  display: inline-block;
+  border-radius: 18px;
+  padding: 4px 9px;
+  background: #f0edeb;
+  color: #635953;
+  font-size: 11px;
+  font-weight: bold;
+}
+.status[data-status="PENDING"] {
+  color: #93590b;
+  background: #fff0cf;
+}
+.status[data-status="CONFIRMED"],
+.status[data-status="COMPLETED"] {
+  color: #176747;
+  background: #e1f4ea;
+}
+.status[data-status="CHECKED_IN"] {
+  color: #345a9b;
+  background: #e6edfb;
+}
+.status[data-status="REJECTED"],
+.status[data-status="CANCELLED"] {
+  color: #9e2424;
+  background: #fce8e5;
+}
+.actions {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.surface th:last-child {
+  text-align: right;
+}
+.page .actions button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px 9px;
+}
+.page .actions .quick {
+  color: #b71d1c;
+  border-color: #c73330;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.page .actions button:hover,
+.page .create:hover {
+  background: #961916;
+  color: white;
+}
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(570px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 16px;
+  background: white;
+  color: inherit;
+  box-shadow: 0 25px 90px #1d0f0c33;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: #1c110e80;
+}
+.dialog > div {
+  padding: 0 22px 22px;
+}
+.dialog header {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  padding: 14px 0;
+  z-index: 1;
+}
+.page .dialog header button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 6px 10px;
+}
+.dialog h3,
+.dialog h4 {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 12px 0 6px;
+}
+.dialog h4 {
+  border-top: 1px solid #ede5e1;
+  padding-top: 14px;
+  color: #a72b21;
+}
+.dialog dl {
+  margin-top: 16px;
+}
+.dialog form {
+  margin-top: 12px;
+}
+.empty {
+  padding: 18px;
+  text-align: center;
+  color: #75675f;
+}
+@media (max-width: 850px) {
+  .surface td:last-child,
+  .surface th:last-child {
+    position: sticky;
+    right: 0;
+    background: white;
+    box-shadow: -4px 0 8px #32150a08;
+  }
+  .page .surface select {
+    max-width: 100%;
+  }
+  .dialog > div {
+    padding-inline: 12px;
+  }
+}

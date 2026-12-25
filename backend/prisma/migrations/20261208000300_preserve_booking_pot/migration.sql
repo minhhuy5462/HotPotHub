@@ -1,0 +1,2 @@
+ALTER TABLE "Booking" DROP CONSTRAINT "Booking_potTypeId_fkey";
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_potTypeId_fkey" FOREIGN KEY ("potTypeId") REFERENCES "PotType"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

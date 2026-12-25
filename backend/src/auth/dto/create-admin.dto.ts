@@ -1,7 +1,10 @@
+import { Role } from '@prisma/client';
+import { IsIn } from 'class-validator';
 import { RegisterDto } from './register.dto';
 
-/**
- * Admin mới dùng cùng quy tắc dữ liệu với đăng ký thông thường.
- * Role không nhận từ request mà được AuthService cố định thành ADMIN.
- */
-export class CreateAdminDto extends RegisterDto {}
+export const internalRoles = [Role.ADMIN, Role.OWNER, Role.STAFF] as const;
+
+export class CreateAdminDto extends RegisterDto {
+  @IsIn(internalRoles, { message: 'Hãy chọn ADMIN, OWNER hoặc STAFF.' })
+  role!: (typeof internalRoles)[number];
+}
