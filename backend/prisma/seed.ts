@@ -28,7 +28,7 @@ async function main() {
     }
   } else {
     const generatedPassword =
-      process.env.ADMIN_SEED_PASSWORD ?? randomBytes(18).toString('base64url');
+      process.env.ADMIN_SEED_PASSWORD || randomBytes(18).toString('base64url');
     await prisma.user.create({
       data: {
         fullName: 'Quản trị viên HotpotHub',
@@ -38,10 +38,9 @@ async function main() {
         status: UserStatus.ACTIVE,
       },
     });
-    console.log('Đã tạo tài khoản admin khởi tạo:');
-    console.log(`  Email: ${adminEmail}`);
-    console.log(`  Mật khẩu khởi tạo: ${generatedPassword}`);
-    console.log('Hãy lưu thông tin này ở nơi an toàn.');
+    console.log('Đã tạo tài khoản admin khởi tạo.');
+    if (!process.env.ADMIN_SEED_PASSWORD)
+      console.warn('Chưa đặt ADMIN_SEED_PASSWORD. Hãy đặt lại mật khẩu qua email trước khi đăng nhập.');
   }
 
   await seedCustomers(prisma);
